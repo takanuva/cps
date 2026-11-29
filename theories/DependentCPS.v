@@ -93,9 +93,9 @@ Local Notation "x xs" :=
     F ::= El(t)
     U ::= ~F
 
-    v ::= x
+    t ::= s
 
-    t ::= ...
+    v ::= x | t
 
     T ::= F | U
 
@@ -129,14 +129,28 @@ Local Notation "x xs" :=
         }
       }
 
+    (4) [G |- iset : type 0 type] =
+      k<s1>
+
+    (5) [G |- type n : type (1 + n) type] =
+      k<s1>
+
 *)
 
 Inductive env: Set :=
-  | env_nil: env.
+  | env_nil: env
+  (* TODO *).
 
 Variant typing_judgement: Set :=
   (* A judgement G |- b : D. *)
   | typing (g: env) (b: pseudoterm).
+
+(* -------------------------------------------------------------------------- *)
+
+Axiom ISET: pseudoterm.
+Axiom TYPE: nat -> pseudoterm.
+
+(* -------------------------------------------------------------------------- *)
 
 Definition PIVOT: pseudoterm :=
   jump 1 [bound 2; bound 0].
@@ -151,7 +165,6 @@ Definition CBV_APP b c ft vt: pseudoterm :=
   (bind b [ft] (bind c [vt] PIVOT)).
 
 Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
-  (* Rule (1) above. *)
   | cbv_dcps_term_var:
     forall g d n t,
     TT.infer TT.std (TT.valid_env g) ->
@@ -160,7 +173,6 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
     cbv_dcps g (TT.bound n) (lift (1 + n) 0 t)
       (CBV_VAR n)
 
-  (* Rule (2) above. *)
   | cbv_dcps_term_abs:
     (* TODO: restrict to terms, please! *)
     forall g t e u b,
@@ -169,7 +181,6 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
     cbv_dcps g (TT.abstraction t e) (TT.pi t u)
       (CBV_ABS (lift 1 2 b) V V)
 
-  (* Rule (3) above. *)
   | cbv_dcps_term_app:
     (* TODO: restrict to terms, please! *)
     forall g f e t u v b c,
@@ -178,7 +189,24 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
     v = subst e 0 u ->
     (* TODO: review and fix types. *)
     cbv_dcps g (TT.application f e) v
-      (CBV_APP (lift 1 1 b) (lift 2 1 c) void void).
+      (CBV_APP (lift 1 1 b) (lift 2 1 c) void void)
+
+  (* ------------------------------------------ *)
+
+  | cbv_dcps_type_iset:
+    forall g,
+    TT.infer TT.std (TT.valid_env g) ->
+    cbv_dcps g (TT.sort_term (TT.iset)) (TT.sort_term (TT.type 0))
+      (jump 0 [ISET])
+
+  | cbv_dcps_type_type:
+    forall g n,
+    TT.infer TT.std (TT.valid_env g) ->
+    cbv_dcps g (TT.sort_term (TT.type n)) (TT.sort_term (TT.type (1 + n)))
+      (jump 0 [TYPE n])
+
+.
+
 
 Lemma cbv_dcps_domain_is_valid:
   forall g e t b,
@@ -193,7 +221,11 @@ Proof.
     + assumption.
     + assumption.
     + assumption.
+  - now apply TT.typing_iset.
+  - now apply TT.typing_type.
 Qed.
+
+(* -------------------------------------------------------------------------- *)
 
 Lemma cbv_dcps_is_complete:
   forall e g t,
