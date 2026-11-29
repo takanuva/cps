@@ -137,16 +137,6 @@ Local Notation "x xs" :=
 
 *)
 
-Inductive env: Set :=
-  | env_nil: env
-  (* TODO *).
-
-Variant typing_judgement: Set :=
-  (* A judgement G |- b : D. *)
-  | typing (g: env) (b: pseudoterm).
-
-(* -------------------------------------------------------------------------- *)
-
 Axiom ISET: pseudoterm.
 Axiom TYPE: nat -> pseudoterm.
 
@@ -224,6 +214,19 @@ Proof.
   - now apply TT.typing_iset.
   - now apply TT.typing_type.
 Qed.
+
+(* -------------------------------------------------------------------------- *)
+
+Inductive env: Set :=
+  | env_nil: env
+  (* TODO *).
+
+Variant typing_judgement: Set :=
+  (* A judgement G |- b : D. *)
+  | typing (g: env) (b: pseudoterm).
+
+Inductive infer: typing_judgement -> Prop :=
+  .
 
 (* -------------------------------------------------------------------------- *)
 
