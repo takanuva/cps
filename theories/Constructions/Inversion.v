@@ -74,7 +74,10 @@ Section Inversion.
       clear - H.
       exists (type 0).
       now constructor.
-    - admit.
+    - specialize (IHinfer R_refl R_trans _ _ _ eq_refl) as (s, ?H).
+      (* Given an arbitrary R, we do not know if we have cumulativity, so we do
+         not know if this product is typeable... oh... *)
+      admit.
     - admit.
     - admit.
     - apply valid_env_typing in H.
