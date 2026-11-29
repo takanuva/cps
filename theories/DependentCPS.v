@@ -153,13 +153,11 @@ Definition CBV_APP b c ft vt: pseudoterm :=
 Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
   (* Rule (1) above. *)
   | cbv_dcps_term_var:
-    (* TODO: restrict to terms, please! *)
-    forall g d n t u,
+    forall g d n t,
     TT.infer TT.std (TT.valid_env g) ->
     item (d, t) g n ->
-    (* Due to Luo: G, x: A |- x: B iff A <= B! *)
-    TT.std g (lift (1 + n) 0 t) u ->
-    cbv_dcps g (TT.bound n) u
+    (* TODO: restrict to terms, please! *)
+    cbv_dcps g (TT.bound n) (lift (1 + n) 0 t)
       (CBV_VAR n)
 
   (* Rule (2) above. *)
@@ -188,14 +186,14 @@ Lemma cbv_dcps_domain_is_valid:
   TT.infer TT.std (TT.typing g e t).
 Proof.
   induction 1.
-  - admit.
+  - now apply TT.typing_bound with (d, t) t.
   - apply TT.typing_abs.
     assumption.
   - apply TT.typing_app with t u.
     + assumption.
     + assumption.
     + assumption.
-Admitted.
+Qed.
 
 Lemma cbv_dcps_is_complete:
   forall e g t,
@@ -207,29 +205,13 @@ Proof.
   (* Case: sort. *)
   - admit.
   (* Case: variable. *)
-  - (* TODO: check if type scheme or not... *)
-    pose proof TT.valid_env_infer.
-    specialize (H0 _ _ H); simpl in H0.
-    apply TT.typing_bound_inv in H as ((d, u), ?H, ?H); intros.
-    + eexists.
-      apply cbv_dcps_term_var with d u.
-      * assumption.
-      * assumption.
-      * simpl in H1.
-        assumption.
-    + apply TT.cumul_refl.
-      apply TT.conv_refl.
-    + now apply TT.cumul_trans with t2.
+  - admit.
   (* Case: pi. *)
   - admit.
   (* Case: abstraction. *)
-  - (* TODO: check if type scheme or not... *)
-    eexists.
-    admit.
+  - admit.
   (* Case: application. *)
-  - (* TODO: check if type scheme or not... *)
-    eexists.
-    admit.
+  - admit.
   (* Case: definition. *)
   - admit.
   (* Case: sigma. *)
