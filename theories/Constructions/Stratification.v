@@ -273,6 +273,7 @@ Qed.
 
 (* ---------------------------------------------------------------------------*)
 
+(*
 (* TODO: rewrite this.
 
    We follow the usual definition of syntactic classes for terms, types and
@@ -343,3 +344,5 @@ Inductive stratified_env: env -> list class -> Prop :=
     stratified_env g h ->
     stratify c h t ->
     stratified_env ((d, t) :: g) (c :: h).
+
+*)
