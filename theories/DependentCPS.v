@@ -90,18 +90,18 @@ Local Notation "x xs" :=
 (*
   Grammar:
 
-    T ::= ...
-    U ::= ...
+    F ::= El(t)
+    U ::= ~F
 
     v ::= x
 
     t ::= ...
 
-    W ::= ...
+    T ::= F | U
 
-    b ::= x<v...> | b { x<x: W, ...> = b }
+    b ::= x<v...> | b { x<x: T, ...> = b }
 
-    G ::= . | G, x: T
+    G ::= . | G, x: F
 
     D ::= . | D, k: U
 
