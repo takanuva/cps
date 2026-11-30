@@ -3,6 +3,7 @@
 (******************************************************************************)
 
 Require Import List.
+Require Import Equality.
 Require Import Local.Prelude.
 Require Import Local.Substitution.
 Require Import Local.AbstractRewriting.
@@ -90,20 +91,22 @@ Local Notation "x xs" :=
 (*
   Grammar:
 
-    F ::= El(t)
-    U ::= ~F
+    K ::= Pi x: K.K | Pi x: U.K | S
 
-    t ::= s
+    U ::= El(t) | ~(x: U, k: F) | ~F | ~(k: ~(), j: ~())
+    F ::= ~U | ~(x: U, x: U) | ~()
+
+    t ::= \x: K.t | t t | s | ...
 
     v ::= x | t
 
-    T ::= F | U
+    T ::= U | F
 
     b ::= x<v...> | b { x<x: T, ...> = b }
 
-    G ::= . | G, x: F
+    G ::= . | G, x: U
 
-    D ::= . | D, k: U
+    D ::= . | D, k: F
 
   Judgements:
 
@@ -134,6 +137,11 @@ Local Notation "x xs" :=
 
     (5) [G |- type n : type (1 + n) type] =
       type n
+
+  Type system:
+
+
+
 
 *)
 
@@ -224,80 +232,75 @@ Inductive env: Set :=
 
 Variant typing_judgement: Set :=
   | valid_env (g: env)
-  | valid_subst (s: @substitution pseudoterm) (g: env) (g: env)
+  (* | valid_subst (s: @substitution pseudoterm) (g: env) (g: env) *)
   | typing_val (g: env) (v: pseudoterm) (t: pseudoterm)
+  | typing_coval (g: env) (v: pseudoterm) (t: pseudoterm)
   | typing_cmd (g: env) (b: pseudoterm)
   | typing_type (g: env) (t: pseudoterm)
-  | equivalence (g: env) (b: pseudoterm) (c: pseudoterm).
+  | typing_cotype (g: env) (t: pseudoterm)
+  | typing_kind (g: env) (t: pseudoterm).
+
+Inductive has_type: env -> nat -> pseudoterm -> Prop :=
+  .
+
+Inductive has_cotype: env -> nat -> pseudoterm -> Prop :=
+  .
 
 Inductive infer: typing_judgement -> Prop :=
-  (* Typing of commands... *)
-  | infer_jump:
-    forall g x xs,
-    infer (typing_cmd g (jump x xs))
-  | infer_bind:
-    forall g b ts c,
-    infer (typing_cmd g (bind b ts c))
-  (* Typing of values... *)
-  | infer_code_iset:
-    forall g,
+  (*
+      D |- k : U     G |- x : U
+    -----------------------------
+           G |- k<x> : D
+  *)
+  | typing_cmd_f_intro:
+    forall g k x f,
     infer (valid_env g) ->
-    infer (typing_val g code_iset (TYPE 0))
-  | infer_code_type:
-    forall g n,
+    infer (typing_coval g (bound k) (negation [f])) ->
+    infer (typing_val g x f) ->
+    infer (typing_cmd g (jump (bound k) [x]))
+  (*
+      G |- b : (D, k: U)     G, x := @(k: ~U).b |- c : D
+    ------------------------------------------------------
+                 G |- b { k<x: U> = c } : D
+  *)
+  | typing_cmd_f_elim:
+    forall g b t c,
+    (* TODO *)
+    infer (typing_cmd g (bind b [t] c))
+
+  | typing_val_bound:
+    forall g n u,
     infer (valid_env g) ->
-    infer (typing_val g (code_type n) (TYPE (1 + n)))
-  (* Typing of types... *)
+    has_type g n u ->
+    infer (typing_val g (bound n) u)
+  | typing_coval_bound:
+    forall g n f,
+    infer (valid_env g) ->
+    has_cotype g n f ->
+    infer (typing_coval g (bound n) f)
 
-  (* Valid environment... *)
+  | valid_env_nil:
+    infer (valid_env env_nil).
 
-  (* Valid substitution... *)
+(* Lets check some stuff for typing preservation... *)
 
-  (* Command equivalence... *)
+Inductive dcps_cbv_env: TT.env -> TT.term -> env -> Prop :=
+  .
 
-.
-
-(* -------------------------------------------------------------------------- *)
-
-Lemma cbv_dcps_is_complete:
-  forall e g t,
-  TT.infer TT.std (TT.typing g e t) ->
-  exists b,
-  cbv_dcps g e t b.
+Goal
+  forall g e t b,
+  cbv_dcps g e t b ->
+  forall g',
+  dcps_cbv_env g t g' ->
+  infer (typing_cmd g' b).
 Proof.
-  induction e; intros.
-  (* Case: sort. *)
+  induction 1; intros.
+  - unfold CBV_VAR.
+    admit.
+  - unfold CBV_ABS.
+    admit.
+  - unfold CBV_APP.
+    admit.
   - admit.
-  (* Case: variable. *)
-  - admit.
-  (* Case: pi. *)
-  - admit.
-  (* Case: abstraction. *)
-  - admit.
-  (* Case: application. *)
-  - admit.
-  (* Case: definition. *)
-  - admit.
-  (* Case: sigma. *)
-  - admit.
-  (* Case: pair. *)
-  - admit.
-  (* Case: projection 1. *)
-  - admit.
-  (* Case: projection 2. *)
-  - admit.
-  (* Case: bool. *)
-  - admit.
-  (* Case: true. *)
-  - admit.
-  (* Case: false. *)
-  - admit.
-  (* Case: if. *)
-  - admit.
-  (* Case: thunk. *)
-  - admit.
-  (* Case: delay. *)
-  - admit.
-  (* Case: force. *)
   - admit.
 Admitted.
