@@ -130,15 +130,15 @@ Local Notation "x xs" :=
       }
 
     (4) [G |- iset : type 0 type] =
-      k<s1>
+      k<iset>
 
     (5) [G |- type n : type (1 + n) type] =
-      k<s1>
+      k<type n>
 
 *)
 
-Axiom ISET: pseudoterm.
-Axiom TYPE: nat -> pseudoterm.
+Axiom code_iset: pseudoterm.
+Axiom code_type: nat -> pseudoterm.
 
 (* -------------------------------------------------------------------------- *)
 
@@ -187,16 +187,14 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
     forall g,
     TT.infer TT.std (TT.valid_env g) ->
     cbv_dcps g (TT.sort_term (TT.iset)) (TT.sort_term (TT.type 0))
-      (jump 0 [ISET])
+      (jump 0 [code_iset])
 
   | cbv_dcps_type_type:
     forall g n,
     TT.infer TT.std (TT.valid_env g) ->
     cbv_dcps g (TT.sort_term (TT.type n)) (TT.sort_term (TT.type (1 + n)))
-      (jump 0 [TYPE n])
-
+      (jump 0 [code_type n])
 .
-
 
 Lemma cbv_dcps_domain_is_valid:
   forall g e t b,
@@ -222,11 +220,32 @@ Inductive env: Set :=
   (* TODO *).
 
 Variant typing_judgement: Set :=
-  (* A judgement G |- b : D. *)
-  | typing (g: env) (b: pseudoterm).
+  | valid_env (g: env)
+  | valid_subst (s: @substitution pseudoterm) (g: env) (g: env)
+  | typing_val (g: env) (v: pseudoterm) (t: pseudoterm)
+  | typing_cmd (g: env) (b: pseudoterm)
+  | typing_type (g: env) (t: pseudoterm)
+  | equivalence (g: env) (b: pseudoterm) (c: pseudoterm).
 
 Inductive infer: typing_judgement -> Prop :=
-  .
+  (* Typing of commands... *)
+  | infer_jump:
+    forall g x xs,
+    infer (typing_cmd g (jump x xs))
+  | infer_bind:
+    forall g b ts c,
+    infer (typing_cmd g (bind b ts c))
+  (* Typing of values... *)
+
+  (* Typing of types... *)
+
+  (* Valid environment... *)
+
+  (* Valid substitution... *)
+
+  (* Command equivalence... *)
+
+.
 
 (* -------------------------------------------------------------------------- *)
 
