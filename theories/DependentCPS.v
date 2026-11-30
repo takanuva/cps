@@ -140,6 +140,9 @@ Local Notation "x xs" :=
 Axiom code_iset: pseudoterm.
 Axiom code_type: nat -> pseudoterm.
 
+Axiom ISET: nat -> pseudoterm.
+Axiom TYPE: nat -> pseudoterm.
+
 (* -------------------------------------------------------------------------- *)
 
 Definition PIVOT: pseudoterm :=
@@ -236,7 +239,14 @@ Inductive infer: typing_judgement -> Prop :=
     forall g b ts c,
     infer (typing_cmd g (bind b ts c))
   (* Typing of values... *)
-
+  | infer_code_iset:
+    forall g,
+    infer (valid_env g) ->
+    infer (typing_val g code_iset (TYPE 0))
+  | infer_code_type:
+    forall g n,
+    infer (valid_env g) ->
+    infer (typing_val g (code_type n) (TYPE (1 + n)))
   (* Typing of types... *)
 
   (* Valid environment... *)
