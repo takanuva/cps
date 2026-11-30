@@ -130,10 +130,10 @@ Local Notation "x xs" :=
       }
 
     (4) [G |- iset : type 0 type] =
-      k<iset>
+      iset
 
     (5) [G |- type n : type (1 + n) type] =
-      k<type n>
+      type n
 
 *)
 
@@ -187,13 +187,13 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
     forall g,
     TT.infer TT.std (TT.valid_env g) ->
     cbv_dcps g (TT.sort_term (TT.iset)) (TT.sort_term (TT.type 0))
-      (jump 0 [code_iset])
+      code_iset
 
   | cbv_dcps_type_type:
     forall g n,
     TT.infer TT.std (TT.valid_env g) ->
     cbv_dcps g (TT.sort_term (TT.type n)) (TT.sort_term (TT.type (1 + n)))
-      (jump 0 [code_type n])
+      (code_type n)
 .
 
 Lemma cbv_dcps_domain_is_valid:
