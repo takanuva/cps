@@ -1,5 +1,5 @@
 (******************************************************************************)
-(*   Copyright (c) 2019--2025 - Paulo Torrens <paulotorrens AT gnu DOT org>   *)
+(*   Copyright (c) 2019--2026 - Paulo Torrens <paulotorrens AT gnu DOT org>   *)
 (******************************************************************************)
 
 Require Import Lia.
@@ -10,3 +10,411 @@ Require Import Local.Prelude.
 Require Import Local.AbstractRewriting.
 Require Import Local.Substitution.
 Require Import Local.Lambda.Calculus.
+
+Import ListNotations.
+
+Module IS4.
+
+  Inductive type: Set :=
+    | base
+    | arrow (a: type) (b: type)
+    | box (a: type).
+
+  Inductive term: Set :=
+    | bound (n: nat)
+    | abstraction (t: type) (b: term)
+    | application (f: term) (x: term)
+    | cobind (es: list term) (f: term)
+    | epsilon (e: term).
+
+  Coercion bound: nat >-> term.
+
+  Fixpoint traverse g k e: term :=
+    match e with
+    | bound n =>
+      g k n
+    | abstraction t b =>
+      abstraction t (traverse g (S k) b)
+    | application f x =>
+      application (traverse g k f) (traverse g k x)
+    | cobind es f =>
+      cobind (map (traverse g k) es) (traverse g (k + length es) f)
+    | epsilon e =>
+      epsilon (traverse g k e)
+    end.
+
+  Global Instance is4_dbVar: dbVar term :=
+    bound.
+
+  Global Instance is4_dbTraverse: dbTraverse term term :=
+    traverse.
+
+  Global Instance is4_dbVarLaws: dbVarLaws term.
+  Proof.
+    split; auto.
+  Qed.
+
+  Global Instance is4_dbTraverseLaws: dbTraverseLaws term term.
+  Proof.
+    admit.
+  Admitted.
+
+  Definition env: Set :=
+    list type.
+
+  Inductive boxed: type -> Prop :=
+    | is_box:
+      forall t,
+      boxed (box t).
+
+  Inductive typing: env -> term -> type -> Prop :=
+    | typing_bound:
+      forall g n t,
+      item t g n ->
+      typing g n t
+    | typing_abstraction:
+      forall g t b s,
+      typing (t :: g) b s ->
+      typing g (abstraction t b) (arrow t s)
+    | typing_application:
+      forall g t s f x,
+      typing g f (arrow t s) ->
+      typing g x t ->
+      typing g (application f x) s
+    | typing_cobind:
+      forall g d es f t,
+      typing d f t ->
+      Forall2 (fun t f => typing g f t /\ boxed t) d es ->
+      typing g (cobind es f) (box t)
+    | typing_epsilon:
+      forall g e t,
+      typing g e (box t) ->
+      typing g (epsilon e) t.
+
+  Inductive subst_typing: @substitution term -> env -> env -> Prop :=
+    | subst_typing_ids:
+      forall g,
+      subst_typing subst_ids g g
+    | subst_typing_lift:
+      forall t g,
+      subst_typing (subst_lift 1) (t :: g) g
+    | subst_typing_comp:
+      forall g g1 g2 g3 f,
+      subst_typing f g2 g3 ->
+      subst_typing g g1 g2 ->
+      subst_typing (subst_comp f g) g1 g3
+    | subst_typing_cons:
+      forall g1 g2 f e t,
+      subst_typing f g1 g2 ->
+      typing g1 e t ->
+      subst_typing (subst_cons e f) g1 (t :: g2)
+    | subst_typing_extensional:
+      forall g1 g2 f g, 
+      subst_typing f g1 g2 ->
+      subst_equiv f g ->
+      subst_typing g g1 g2.
+
+  Lemma subst_typing_upn:
+    forall k ts,
+    length ts = k ->
+    forall f g1 g2,
+    subst_typing f g1 g2 ->
+    subst_typing (subst_upn k f) (ts ++ g1) (ts ++ g2).
+  Proof.
+    induction k; intros.
+    - destruct ts.
+      + simpl.
+        apply subst_typing_extensional with f.
+        * assumption.
+        * now sigma.
+      + exfalso.
+        inversion H.
+    - destruct ts.
+      + exfalso.
+        inversion H.
+      + simpl.
+        admit.
+  Admitted.
+
+  Lemma typing_inst:
+    forall g1 e t,
+    typing g1 e t ->
+    forall g2 f,
+    subst_typing f g2 g1 ->
+    typing g2 (inst f e) t.
+  Proof.
+    induction 1; simpl; intros.
+    - generalize dependent n.
+      generalize dependent t.
+      induction H0; intros.
+      + sigma.
+        now constructor.
+      + change (inst (subst_lift 1) (bound n)) with (bound (1 + n)).
+        constructor.
+        now constructor.
+      + (* Induction has to be stronger, ok... *)
+        admit.
+      + dependent destruction H1.
+        * autorewrite with sigma.
+          assumption.
+        * autorewrite with sigma; simpl.
+          replace (n - 0) with n by lia.
+          change (var n) with (bound n).
+          now apply IHsubst_typing.
+      + rewrite <- H.
+        now apply IHsubst_typing.
+    - change (inst f (abstraction t b)) with
+        (abstraction t (f 1 b)).
+      constructor; sigma.
+      apply IHtyping.
+      rename g into g1.
+      change (t :: g2) with ([t] ++ g2).
+      change (t :: g1) with ([t] ++ g1).
+      now apply subst_typing_upn.
+    - change (inst f0 (application f x)) with
+        (application (inst f0 f) (inst f0 x)).
+      econstructor.
+      + now apply IHtyping1.
+      + now apply IHtyping2.
+    - change (inst f0 (cobind es f)) with
+        (cobind (map (inst f0) es) (f0 (length es) f)).
+      sigma.
+      admit.
+    - change (inst f (epsilon e)) with
+        (epsilon (inst f e)).
+      constructor.
+      now apply IHtyping.
+  Admitted.
+
+  Inductive step: term -> term -> Prop :=
+    | step_beta:
+      forall t e f,
+      step (application (abstraction t e) f) (subst f 0 e)
+    | step_epsilon:
+      forall es f,
+      step (epsilon (cobind es f)) (subst_app es subst_ids 0 f).
+
+  Lemma typing_step:
+    forall e f,
+    step e f ->
+    forall g t,
+    typing g e t ->
+    typing g f t.
+  Proof.
+    induction 1; intros.
+    - dependent destruction H.
+      dependent destruction H.
+      sigma.
+      apply typing_inst with (t0 :: g).
+      + assumption.
+      + constructor.
+        * constructor.
+        * assumption.
+    - dependent destruction H.
+      dependent destruction H.
+      sigma.
+      admit.
+  Admitted.
+
+End IS4.
+
+Module HS.
+
+End HS.
+
+Fixpoint is4_type (t: type): IS4.type :=
+  match t with
+  | base =>
+    IS4.base
+  | arrow a b =>
+    IS4.arrow (IS4.box (is4_type a)) (is4_type b)
+  end.
+
+Definition copy_env (n: nat): list IS4.term :=
+  map IS4.bound (seq 0 n).
+
+Fixpoint is4_term (e: term) (k: nat): IS4.term :=
+  match e with
+  | bound n =>
+    IS4.epsilon (IS4.bound n)
+  | abstraction t b =>
+    IS4.abstraction (IS4.box (is4_type t)) (is4_term b (1 + k))
+  | application f x =>
+    IS4.application (is4_term f k) (IS4.cobind (copy_env k) (is4_term x k))
+  end.
+
+Fixpoint is4_env (g: env): IS4.env :=
+  match g with
+  | [] =>
+    []
+  | t :: ts =>
+    IS4.box (is4_type t) :: is4_env ts
+  end.
+
+Lemma is4_type_is_injective:
+  forall t u,
+  is4_type t = is4_type u ->
+  t = u.
+Proof.
+  induction t; intros.
+  - destruct u; simpl in H.
+    + reflexivity.
+    + exfalso.
+      inversion H.
+  - destruct u; simpl in H.
+    + exfalso.
+      inversion H.
+    + inversion H; f_equal.
+      * now apply IHt1.
+      * now apply IHt2.
+Qed.
+
+Lemma is4_env_boxed:
+  forall t g n,
+  item t g n <-> item (IS4.box (is4_type t)) (is4_env g) n.
+Proof.
+  split.
+  - generalize dependent n.
+    induction g; simpl; intros.
+    + exfalso.
+      inversion H.
+    + dependent destruction H.
+      * constructor.
+      * constructor.
+        now apply IHg.
+  - generalize dependent n.
+    induction g; simpl; intros.
+    + exfalso.
+      inversion H.
+    + dependent destruction H.
+      * apply is4_type_is_injective in x; subst.
+        constructor.
+      * constructor.
+        now apply IHg.
+Qed.
+
+(* TODO: might wanna move this lemma, I think. *)
+
+Local Lemma forall2_pointwise:
+  forall T U,
+  forall P: T -> U -> Prop,
+  forall ts us,
+  length ts = length us ->
+  (forall n t u,
+   item t ts n ->
+   item u us n ->
+   P t u) ->
+  Forall2 P ts us.
+Proof.
+  induction ts; intros.
+  - destruct us.
+    + constructor.
+    + exfalso.
+      inversion H.
+  - destruct us.
+    + exfalso.
+      inversion H.
+    + constructor.
+      * apply H0 with 0.
+        --- constructor.
+        --- constructor.
+      * apply IHts; intros.
+        --- simpl in H.
+            now inversion H.
+        --- apply H0 with (S n).
+            +++ now constructor 2.
+            +++ now constructor 2.
+Qed.
+
+Lemma copy_env_inversion:
+  forall u k n,
+  item u (copy_env k) n ->
+  u = IS4.bound n.
+Proof.
+  intros.
+  unfold copy_env in H.
+  change n with (0 + n).
+  generalize dependent n.
+  generalize O as m.
+  induction k; simpl; intros.
+  - exfalso.
+    inversion H.
+  - destruct n.
+    + dependent destruction H.
+      replace (m + 0) with m by lia.
+      reflexivity.
+    + replace (m + S n) with (S m + n) by lia.
+      apply IHk.
+      dependent destruction H.
+      assumption.
+Qed.
+
+Lemma typing_is4_closure:
+  forall g,
+  Forall2 (fun t f => IS4.typing (is4_env g) f t /\ IS4.boxed t)
+    (is4_env g) (copy_env (length g)).
+Proof.
+  intros.
+  apply forall2_pointwise; intros.
+  - unfold copy_env.
+    generalize O.
+    induction g; intros; simpl.
+    + reflexivity.
+    + now f_equal.
+  - split.
+    + apply copy_env_inversion in H0; subst.
+      now constructor.
+    + clear - H.
+      generalize dependent n.
+      induction g; simpl; intros.
+      * exfalso.
+        inversion H.
+      * dependent destruction H.
+        --- constructor.
+        --- now apply IHg with n.
+Qed.
+
+Lemma typing_is4_sound:
+  forall g e t,
+  typing g e t ->
+  IS4.typing (is4_env g) (is4_term e (length g)) (is4_type t).
+Proof.
+  induction 1.
+  - simpl.
+    apply IS4.typing_epsilon.
+    apply IS4.typing_bound.
+    now apply is4_env_boxed.
+  - simpl.
+    apply IS4.typing_abstraction.
+    assumption.
+  - simpl in *.
+    eapply IS4.typing_application.
+    + eassumption.
+    + apply IS4.typing_cobind with (is4_env g).
+      * assumption.
+      * apply typing_is4_closure.
+Qed.
+
+Lemma typing_is4_complete:
+  forall e g t,
+  IS4.typing (is4_env g) (is4_term e (length g)) (is4_type t) ->
+  typing g e t.
+Proof.
+  induction e; simpl; intros.
+  - dependent destruction H.
+    dependent destruction H.
+    apply typing_bound.
+    now apply is4_env_boxed.
+  - dependent destruction H.
+    destruct t0.
+    + exfalso.
+      inversion x.
+    + simpl in x.
+      inversion x.
+      apply is4_type_is_injective in H1; subst.
+      apply typing_abstraction.
+      now apply IHe.
+  - dependent destruction H.
+    dependent destruction H0.
+    admit.
+Admitted.
