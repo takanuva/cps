@@ -283,6 +283,87 @@ Module HS.
       deduction [] f ->
       deduction t (IS4.box f).
 
+  Lemma deduction_ax1:
+    forall g p q,
+    deduction g p ->
+    deduction g (arrow q p).
+  Proof.
+    intros.
+    apply deduction_modus_ponens with p.
+    - apply deduction_axiom with (a := ax1 p q).
+    - assumption.
+  Qed.
+
+  Lemma deduction_ax2:
+    forall g p q r,
+    deduction g (arrow p (arrow q r)) ->
+    deduction g (arrow p q) ->
+    deduction g (arrow p r).
+  Proof.
+    intros.
+    assert (deduction g (instantiate (ax2 p q r))).
+    - apply deduction_axiom.
+    - assert (deduction g (arrow (arrow p q) (arrow p r))).
+      + now apply deduction_modus_ponens with (arrow p (arrow q r)).
+      + now apply deduction_modus_ponens with (arrow p q).
+  Qed.
+
+  Lemma deduction_axT:
+    forall g p,
+    deduction g (box p) ->
+    deduction g p.
+  Proof.
+    intros.
+    admit.
+  Admitted.
+
+  Lemma deduction_identity:
+    forall g p,
+    deduction g (arrow p p).
+  Proof.
+    admit.
+  Admitted.
+
+  Lemma classical_deduction:
+    forall g p q,
+    deduction (p :: g) q ->
+    deduction g (arrow p q).
+  Proof.
+    intros.
+    dependent induction H.
+    - destruct H.
+      + subst.
+        apply deduction_identity.
+      + apply deduction_ax1.
+        apply deduction_premise.
+        assumption.
+    - apply deduction_ax1.
+      apply deduction_axiom.
+    - rename f into q, g0 into r.
+      apply deduction_ax2 with q.
+      + now apply IHdeduction1.
+      + now apply IHdeduction2.
+    - clear IHdeduction.
+      apply deduction_ax1.
+      apply deduction_necessity.
+      assumption.
+  Qed.
+
+  Lemma is4_is_sound:
+    forall g e t,
+    IS4.typing g e t ->
+    deduction g t.
+  Proof.
+    induction 1.
+    - apply deduction_premise.
+      now apply In_item with n.
+    - now apply classical_deduction.
+    - now apply deduction_modus_ponens with t.
+    - apply deduction_necessity.
+      admit.
+    - now apply deduction_axT.
+  Admitted.
+
 End HS.
 
 Fixpoint is4_type (t: type): IS4.type :=

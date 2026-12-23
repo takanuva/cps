@@ -1,5 +1,5 @@
 (******************************************************************************)
-(*   Copyright (c) 2019--2023 - Paulo Torrens <paulotorrens AT gnu DOT org>   *)
+(*   Copyright (c) 2019--2026 - Paulo Torrens <paulotorrens AT gnu DOT org>   *)
 (******************************************************************************)
 
 Require Import Lia.
@@ -135,6 +135,16 @@ Proof.
   induction 1; simpl.
   - reflexivity.
   - assumption.
+Qed.
+
+Lemma In_item:
+  forall {T} x xs k,
+  @item T x xs k ->
+  In x xs.
+Proof.
+  induction 1; simpl.
+  - now left.
+  - now right.
 Qed.
 
 Lemma item_nth:
