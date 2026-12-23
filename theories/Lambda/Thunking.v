@@ -183,7 +183,7 @@ Module IS4.
       typing g e (box t) ->
       typing g (epsilon e) t.
 
-  Inductive subst_typing: @substitution term -> env -> env -> Prop :=
+  Inductive subst_typing: substitution -> env -> env -> Prop :=
     | subst_typing_ids:
       forall g,
       subst_typing subst_ids g g
@@ -206,27 +206,19 @@ Module IS4.
       subst_equiv f g ->
       subst_typing g g1 g2.
 
-  Lemma subst_typing_upn:
-    forall k ts,
-    length ts = k ->
-    forall f g1 g2,
-    subst_typing f g1 g2 ->
-    subst_typing (subst_upn k f) (ts ++ g1) (ts ++ g2).
-  Proof.
-    induction k; intros.
-    - destruct ts.
-      + simpl.
-        apply subst_typing_extensional with f.
-        * assumption.
-        * now sigma.
-      + exfalso.
-        inversion H.
-    - destruct ts.
-      + exfalso.
-        inversion H.
-      + simpl.
-        admit.
-  Admitted.
+  Fixpoint size (x: term): nat :=
+    match x with
+    | bound n =>
+      1
+    | abstraction t e =>
+      1 + size e
+    | application f e =>
+      1 + size f + size e
+    | cobind es f =>
+      1 + fold_right Nat.add (size f) (map size es)
+    | epsilon e =>
+      1 + size e
+    end.
 
   Lemma typing_inst:
     forall g1 e t,
@@ -235,47 +227,51 @@ Module IS4.
     subst_typing f g2 g1 ->
     typing g2 (inst f e) t.
   Proof.
-    induction 1; simpl; intros.
-    - generalize dependent n.
-      generalize dependent t.
-      induction H0; intros.
-      + sigma.
-        now constructor.
-      + change (inst (subst_lift 1) (bound n)) with (bound (1 + n)).
-        constructor.
-        now constructor.
-      + (* Induction has to be stronger, ok... *)
-        admit.
-      + dependent destruction H1.
-        * autorewrite with sigma.
-          assumption.
-        * autorewrite with sigma; simpl.
-          replace (n - 0) with n by lia.
-          change (var n) with (bound n).
-          now apply IHsubst_typing.
-      + rewrite <- H.
-        now apply IHsubst_typing.
-    - change (inst f (abstraction t b)) with
-        (abstraction t (f 1 b)).
-      constructor; sigma.
-      apply IHtyping.
-      rename g into g1.
-      change (t :: g2) with ([t] ++ g2).
-      change (t :: g1) with ([t] ++ g1).
-      now apply subst_typing_upn.
-    - change (inst f0 (application f x)) with
-        (application (inst f0 f) (inst f0 x)).
-      econstructor.
-      + now apply IHtyping1.
-      + now apply IHtyping2.
-    - change (inst f0 (cobind es f)) with
-        (cobind (map (inst f0) es) (f0 (length es) f)).
-      sigma.
-      admit.
-    - change (inst f (epsilon e)) with
-        (epsilon (inst f e)).
+    intros.
+    (* Let us prepare, the induction follows by the size of e[f]... *)
+    remember (size (inst f e)) as n.
+    generalize dependent f.
+    generalize dependent g2.
+    generalize dependent t.
+    generalize dependent e.
+    generalize dependent g1.
+    (* There we go. *)
+    induction n using lt_wf_ind; intros.
+    (* Now, case analysis on the proof tree. *)
+    destruct H0.
+    - admit.
+    - generalize dependent Heqn.
+      change (inst f (abstraction t b)) with
+        (abstraction t (f 1 b)); sigma; simpl.
+      intros; subst.
       constructor.
-      now apply IHtyping.
+      eapply H; try reflexivity.
+      + lia.
+      + eassumption.
+      + admit.
+    - generalize dependent Heqn.
+      change (inst f (application f0 x)) with
+        (application (inst f f0) (inst f x)); simpl.
+      intros; subst.
+      econstructor.
+      + eapply H; try reflexivity.
+        * lia.
+        * eassumption.
+        * assumption.
+      + eapply H; try reflexivity.
+        * lia.
+        * eassumption.
+        * assumption.
+    - admit.
+    - generalize dependent Heqn.
+      change (inst f (epsilon e)) with
+        (epsilon (inst f e)); simpl.
+      intros; subst.
+      constructor.
+      eapply H; try reflexivity.
+      + lia.
+      + eassumption.
+      + assumption.
   Admitted.
 
   Inductive step: term -> term -> Prop :=
