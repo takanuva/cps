@@ -29,6 +29,40 @@ Module IS4.
 
   Coercion bound: nat >-> term.
 
+  Lemma term_deepind:
+    forall P: term -> Prop,
+    forall f1: (forall n, P (bound n)),
+    forall f2: (forall t b,
+                P b -> P (abstraction t b)),
+    forall f3: (forall f x,
+                P f ->
+                P x ->
+                P (application f x)),
+    forall f4: (forall es f,
+                Forall P es ->
+                P f ->
+                P (cobind es f)),
+    forall f5: (forall e,
+                P e ->
+                P (epsilon e)),
+    forall t,
+    P t.
+  Proof.
+    do 6 intro.
+    fix IH 1.
+    destruct t.
+    - apply f1.
+    - now apply f2.
+    - now apply f3.
+    - apply f4.
+      + clear - IH.
+        induction es.
+        * constructor.
+        * now constructor.
+      + apply IH.
+    - now apply f5.
+  Qed.
+
   Fixpoint traverse g k e: term :=
     match e with
     | bound n =>
@@ -283,6 +317,8 @@ Module HS.
       deduction [] f ->
       deduction t (IS4.box f).
 
+  (* Helper lemmas cause Hilbert-style proof systems are a pain. *)
+
   Lemma deduction_ax1:
     forall g p q,
     deduction g p ->
@@ -308,6 +344,20 @@ Module HS.
       + now apply deduction_modus_ponens with (arrow p q).
   Qed.
 
+  Lemma deduction_axK:
+    forall g p q,
+    deduction g (box (arrow p q)) ->
+    deduction g (box p) ->
+    deduction g (box q).
+  Proof.
+    intros.
+    apply deduction_modus_ponens with (box p).
+    - apply deduction_modus_ponens with (box (arrow p q)).
+      + apply deduction_axiom with (a := axK p q).
+      + assumption.
+    - assumption.
+  Qed.
+
   Lemma deduction_axT:
     forall g p,
     deduction g (box p) ->
@@ -316,6 +366,17 @@ Module HS.
     intros.
     apply deduction_modus_ponens with (box p).
     - apply deduction_axiom with (a := axT p).
+    - assumption.
+  Qed.
+
+  Lemma deduction_axK4:
+    forall g p,
+    deduction g (box p) ->
+    deduction g (box (box p)).
+  Proof.
+    intros.
+    apply deduction_modus_ponens with (box p).
+    - apply deduction_axiom with (a := axK4 p).
     - assumption.
   Qed.
 
@@ -356,20 +417,62 @@ Module HS.
       assumption.
   Qed.
 
+  (* Proof of soundness: IS4 -> HS. *)
+
+  Lemma deduction_generalized_necessity:
+    forall g d,
+    Forall (fun p => deduction g p /\ IS4.boxed p) d ->
+    forall t,
+    deduction d t ->
+    deduction g (IS4.box t).
+  Proof.
+    induction 1; simpl; intros.
+    - now apply deduction_necessity.
+    - destruct H.
+      dependent destruction H2.
+      rename t0 into p, t into q.
+      apply classical_deduction in H1.
+      apply deduction_axK with (box q).
+      + now apply IHForall.
+      + now apply deduction_axK4.
+  Qed.
+
   Lemma is4_is_sound:
     forall g e t,
     IS4.typing g e t ->
     deduction g t.
   Proof.
-    (* TODO: strengthen induction! *)
-    induction 1.
-    - apply deduction_premise.
+    do 2 intro; generalize dependent g.
+    induction e using IS4.term_deepind; intros.
+    - dependent destruction H.
+      apply deduction_premise.
       now apply In_item with n.
-    - now apply classical_deduction.
-    - now apply deduction_modus_ponens with t.
-    - admit.
-    - now apply deduction_axT.
-  Admitted.
+    - dependent destruction H.
+      apply classical_deduction.
+      now apply IHe.
+    - dependent destruction H.
+      apply deduction_modus_ponens with t.
+      + now apply IHe1.
+      + now apply IHe2.
+    - dependent destruction H0.
+      apply deduction_generalized_necessity with d.
+      + clear - H H1.
+        generalize dependent d.
+        induction H; intros.
+        * dependent destruction H1.
+          constructor.
+        * dependent destruction H1.
+          destruct H1.
+          apply H in H1.
+          specialize (IHForall _ H2).
+          now constructor.
+      + now apply IHe.
+    - dependent destruction H.
+      apply deduction_axT.
+      now apply IHe.
+  Qed.
+
+  (* Proof of completeness: HS -> IS4. *)
 
   Definition is4_axiom_realization (a: axiom): IS4.term :=
     match a with
@@ -410,11 +513,10 @@ Module HS.
     - repeat econstructor.
   Qed.
 
-  (* Ideally I'd like to have this computationally, but anyways... *)
-
   Lemma is4_is_complete:
     forall g t,
     deduction g t ->
+    (* Ideally I'd like to have this computationally, but anyways... *)
     exists e,
     IS4.typing g e t.
   Proof.
