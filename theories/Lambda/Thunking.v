@@ -90,8 +90,66 @@ Module IS4.
 
   Global Instance is4_dbTraverseLaws: dbTraverseLaws term term.
   Proof.
-    admit.
-  Admitted.
+    split; intros.
+    - unfold Substitution.traverse, is4_dbTraverse.
+      generalize dependent k.
+      induction x using term_deepind; simpl; intros.
+      + apply H.
+      + f_equal.
+        apply IHx.
+      + f_equal.
+        * apply IHx1.
+        * apply IHx2.
+      + f_equal.
+        * clear H IHx x.
+          induction H0; simpl; auto.
+          now f_equal.
+        * apply IHx.
+      + f_equal.
+        apply IHx.
+    - specialize (H k (bound n)).
+      assumption.
+    - unfold Substitution.traverse, is4_dbTraverse.
+      generalize dependent j.
+      generalize dependent k.
+      induction x using term_deepind; simpl; intros.
+      + now specialize (H 0 n).
+      + f_equal.
+        apply IHx; intros.
+        replace (l + S k) with (S l + k) by lia.
+        replace (l + S j) with (S l + j) by lia.
+        apply H.
+      + f_equal.
+        * now apply IHx1.
+        * now apply IHx2.
+      + f_equal.
+        * clear IHx x.
+          induction H; simpl; auto.
+          f_equal; auto.
+        * apply IHx; intros.
+          replace (l + (k + length es)) with ((length es + l) + k) by lia.
+          replace (l + (j + length es)) with ((length es + l) + j) by lia.
+          apply H0.
+      + f_equal.
+        now apply IHx.
+    - unfold Substitution.traverse, is4_dbTraverse.
+      generalize dependent k.
+      induction x using term_deepind; simpl; intros.
+      + reflexivity.
+      + f_equal.
+        apply IHx.
+      + f_equal.
+        * apply IHx1.
+        * apply IHx2.
+      + f_equal.
+        * clear IHx x.
+          induction H; simpl; auto.
+          f_equal; auto.
+        * rewrite map_length.
+          apply IHx.
+      + f_equal.
+        apply IHx.
+  Qed.
 
   Definition env: Set :=
     list type.
