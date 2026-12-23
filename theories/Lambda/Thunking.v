@@ -220,6 +220,69 @@ End IS4.
 
 Module HS.
 
+  (* Hilbert-style deduction system for IS4. This formulation is based on an
+     earlier work I have done with some of my students at UDESC, which can be
+     found in here https://github.com/funcao/LML. *)
+
+  Definition formula: Set :=
+    IS4.type.
+
+  Definition theory: Set :=
+    IS4.env.
+
+  Definition base: formula :=
+    IS4.base.
+
+  Definition arrow: formula -> formula -> formula :=
+    IS4.arrow.
+
+  Definition box: formula -> formula :=
+    IS4.box.
+
+  Inductive axiom: Set :=
+    | ax1: formula -> formula -> axiom
+    | ax2: formula -> formula -> formula -> axiom
+    | axK: formula -> formula -> axiom
+    | axT: formula -> axiom
+    | axK4: formula -> axiom.
+
+  Definition instantiate (a: axiom): formula :=
+    match a with
+    | ax1 x y =>
+      (* x -> (y -> x) *)
+      arrow x (arrow y x)
+    | ax2 x y z =>
+      (* (x -> (y -> z)) -> ((x -> y) -> (x -> z)) *)
+      arrow (arrow x (arrow y z)) (arrow (arrow x y) (arrow x z))
+    | axK x y =>
+      (* [](x -> y) -> ([]x -> []y) *)
+      arrow (box (arrow x y)) (arrow (box x) (box y))
+    | axT x =>
+      (* []x -> x *)
+      arrow (box x) x
+    | axK4 x =>
+      (* []x -> [][]x *)
+      arrow (box x) (box (box x))
+    end.
+
+  Inductive deduction: theory -> formula -> Prop :=
+    | deduction_premise:
+      forall t f,
+      In f t ->
+      deduction t f
+    | deduction_axiom:
+      forall t a,
+      deduction t (instantiate a)
+    | deduction_modus_ponens:
+      forall t f g,
+      deduction t (IS4.arrow f g) ->
+      deduction t f ->
+      deduction t g
+    | deduction_necessity:
+      forall t f,
+      deduction [] f ->
+      deduction t (IS4.box f).
+
 End HS.
 
 Fixpoint is4_type (t: type): IS4.type :=
