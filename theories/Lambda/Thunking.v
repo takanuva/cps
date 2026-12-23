@@ -371,6 +371,68 @@ Module HS.
     - now apply deduction_axT.
   Admitted.
 
+  Example is4_ax1 p q: IS4.term :=
+    IS4.abstraction p (IS4.abstraction q (IS4.bound 1)).
+
+  Example is4_ax2 p q r: IS4.term :=
+    IS4.abstraction (IS4.arrow p (IS4.arrow q r))
+      (IS4.abstraction (IS4.arrow p q)
+        (IS4.abstraction p
+          (IS4.application
+            (IS4.application (IS4.bound 2) (IS4.bound 0))
+            (IS4.application (IS4.bound 1) (IS4.bound 0))))).
+
+  Lemma is4_typing_ax1:
+    forall g p q,
+    IS4.typing g (is4_ax1 p q) (instantiate (ax1 p q)).
+  Proof.
+    simpl; intros.
+    repeat constructor.
+  Qed.
+
+  Lemma is4_typing_ax2:
+    forall g p q r,
+    IS4.typing g (is4_ax2 p q r) (instantiate (ax2 p q r)).
+  Proof.
+    simpl; intros.
+    repeat econstructor.
+  Qed.
+
+  (* Ideally I'd like to have this computationally, but anyways... *)
+
+  Lemma is4_is_complete:
+    forall g t,
+    deduction g t ->
+    exists e,
+    IS4.typing g e t.
+  Proof.
+    induction 1.
+    - apply item_In in H as (k, ?H).
+      exists (IS4.bound k).
+      now constructor.
+    - destruct a.
+      + eexists.
+        apply is4_typing_ax1.
+      + eexists.
+        apply is4_typing_ax2.
+      + admit.
+      + admit.
+      + admit.
+    - rename f into p, g into q.
+      destruct IHdeduction1 as (f, ?H).
+      destruct IHdeduction2 as (e, ?H).
+      exists (IS4.application f e).
+      econstructor.
+      + eassumption.
+      + assumption.
+    - rename f into p.
+      destruct IHdeduction as (e, ?H).
+      exists (IS4.cobind [] e).
+      econstructor.
+      + eassumption.
+      + constructor.
+  Admitted.
+
 End HS.
 
 Fixpoint is4_type (t: type): IS4.type :=

@@ -147,6 +147,24 @@ Proof.
   - now right.
 Qed.
 
+Lemma item_In:
+  forall {T} x xs,
+  In x xs ->
+  exists k,
+  @item T x xs k.
+Proof.
+  induction xs; simpl; intros.
+  - now exfalso.
+  - destruct H.
+    + subst.
+      exists 0.
+      constructor.
+    + destruct IHxs as (k, ?H).
+      * assumption.
+      * exists (S k).
+        now constructor.
+Qed.
+
 Lemma item_nth:
   forall {T} x xs y k,
   nth k xs y = x ->
