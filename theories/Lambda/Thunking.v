@@ -314,15 +314,22 @@ Module HS.
     deduction g p.
   Proof.
     intros.
-    admit.
-  Admitted.
+    apply deduction_modus_ponens with (box p).
+    - apply deduction_axiom with (a := axT p).
+    - assumption.
+  Qed.
 
   Lemma deduction_identity:
     forall g p,
     deduction g (arrow p p).
   Proof.
-    admit.
-  Admitted.
+    intros.
+    apply deduction_modus_ponens with (arrow p (arrow p p)).
+    - apply deduction_modus_ponens with (arrow p (arrow (arrow p p) p)).
+      + apply deduction_axiom with (a := ax2 p (arrow p p) p).
+      + apply deduction_axiom with (a := ax1 p (arrow p p)).
+    - apply deduction_axiom with (a := ax1 p p).
+  Qed.
 
   Lemma classical_deduction:
     forall g p q,
@@ -354,13 +361,13 @@ Module HS.
     IS4.typing g e t ->
     deduction g t.
   Proof.
+    (* TODO: strengthen induction! *)
     induction 1.
     - apply deduction_premise.
       now apply In_item with n.
     - now apply classical_deduction.
     - now apply deduction_modus_ponens with t.
-    - apply deduction_necessity.
-      admit.
+    - admit.
     - now apply deduction_axT.
   Admitted.
 
