@@ -374,14 +374,6 @@ Module HS.
   Example is4_ax1 p q: IS4.term :=
     IS4.abstraction p (IS4.abstraction q (IS4.bound 1)).
 
-  Example is4_ax2 p q r: IS4.term :=
-    IS4.abstraction (IS4.arrow p (IS4.arrow q r))
-      (IS4.abstraction (IS4.arrow p q)
-        (IS4.abstraction p
-          (IS4.application
-            (IS4.application (IS4.bound 2) (IS4.bound 0))
-            (IS4.application (IS4.bound 1) (IS4.bound 0))))).
-
   Lemma is4_typing_ax1:
     forall g p q,
     IS4.typing g (is4_ax1 p q) (instantiate (ax1 p q)).
@@ -390,9 +382,58 @@ Module HS.
     repeat constructor.
   Qed.
 
+  Example is4_ax2 p q r: IS4.term :=
+    IS4.abstraction (IS4.arrow p (IS4.arrow q r))
+      (IS4.abstraction (IS4.arrow p q)
+        (IS4.abstraction p
+          (IS4.application
+            (IS4.application (IS4.bound 2) (IS4.bound 0))
+            (IS4.application (IS4.bound 1) (IS4.bound 0))))).
+
   Lemma is4_typing_ax2:
     forall g p q r,
     IS4.typing g (is4_ax2 p q r) (instantiate (ax2 p q r)).
+  Proof.
+    simpl; intros.
+    repeat econstructor.
+  Qed.
+
+  Example is4_axK p q: IS4.term :=
+    IS4.abstraction (IS4.box (IS4.arrow p q))
+      (IS4.abstraction (IS4.box p)
+        (IS4.cobind [IS4.bound 0; IS4.bound 1]
+          (IS4.application
+            (IS4.epsilon (IS4.bound 1))
+            (IS4.epsilon (IS4.bound 0))))).
+
+  Lemma is4_typing_axK:
+    forall g p q,
+    IS4.typing g (is4_axK p q) (instantiate (axK p q)).
+  Proof.
+    simpl; intros.
+    repeat econstructor.
+  Qed.
+
+  Example is4_axT p: IS4.term :=
+    IS4.abstraction (IS4.box p)
+      (IS4.epsilon (IS4.bound 0)).
+
+  Lemma is4_typing_axT:
+    forall g p,
+    IS4.typing g (is4_axT p) (instantiate (axT p)).
+  Proof.
+    simpl; intros.
+    repeat econstructor.
+  Qed.
+
+  Example is4_axK4 p: IS4.term :=
+    IS4.abstraction (IS4.box p)
+      (IS4.cobind [IS4.bound 0]
+        (IS4.bound 0)).
+
+  Lemma is4_typing_axK4:
+    forall g p,
+    IS4.typing g (is4_axK4 p) (instantiate (axK4 p)).
   Proof.
     simpl; intros.
     repeat econstructor.
@@ -415,9 +456,12 @@ Module HS.
         apply is4_typing_ax1.
       + eexists.
         apply is4_typing_ax2.
-      + admit.
-      + admit.
-      + admit.
+      + eexists.
+        apply is4_typing_axK.
+      + eexists.
+        apply is4_typing_axT.
+      + eexists.
+        apply is4_typing_axK4.
     - rename f into p, g into q.
       destruct IHdeduction1 as (f, ?H).
       destruct IHdeduction2 as (e, ?H).
@@ -431,7 +475,7 @@ Module HS.
       econstructor.
       + eassumption.
       + constructor.
-  Admitted.
+  Qed.
 
 End HS.
 
