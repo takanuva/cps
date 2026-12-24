@@ -384,6 +384,62 @@ Module IS4.
       + eassumption.
   Qed.
 
+  Lemma rt_step_abstraction:
+    forall t e1 e2,
+    rt(step) e1 e2 ->
+    rt(step) (abstraction t e1) (abstraction t e2).
+  Proof.
+    induction 1.
+    - apply rt_step.
+      now constructor.
+    - apply rt_refl.
+    - eapply rt_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma rt_step_application_left:
+    forall f1 f2 e,
+    rt(step) f1 f2 ->
+    rt(step) (application f1 e) (application f2 e).
+  Proof.
+    induction 1.
+    - apply rt_step.
+      now constructor.
+    - apply rt_refl.
+    - eapply rt_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma rt_step_application_right:
+    forall f e1 e2,
+    rt(step) e1 e2 ->
+    rt(step) (application f e1) (application f e2).
+  Proof.
+    induction 1.
+    - apply rt_step.
+      now constructor.
+    - apply rt_refl.
+    - eapply rt_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma rt_step_cobind_body:
+    forall es f1 f2,
+    rt(step) f1 f2 ->
+    rt(step) (cobind es f1) (cobind es f2).
+  Proof.
+    induction 1.
+    - apply rt_step.
+      now constructor.
+    - apply rt_refl.
+    - eapply rt_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
   Lemma typing_step:
     forall e f,
     step e f ->
@@ -816,6 +872,20 @@ Proof.
         lia.
 Qed.
 
+Lemma env_all_values:
+  forall n,
+  Forall IS4.value (copy_env n).
+Proof.
+  intros.
+  unfold copy_env.
+  generalize O as k.
+  induction n; simpl; intros.
+  - constructor.
+  - constructor.
+    + constructor.
+    + apply IHn.
+Qed.
+
 Lemma is4_simulation:
   forall e f,
   full e f ->
@@ -824,7 +894,23 @@ Lemma is4_simulation:
   t(IS4.step) (is4_term e n) (is4_term f n).
 Proof.
   induction 1; simpl; intros.
-  - admit.
+  - (* I should be able to use free_count_is_decidable, free_usage, etc. *)
+    assert (rt(IS4.step)
+      (subst (IS4.cobind (copy_env n) (is4_term x n)) 0
+        (is4_term b (S n))) (is4_term (subst x 0 b) n)) by admit.
+    apply rt_characterization in H0.
+    dependent destruction H0.
+    + eapply t_trans.
+      * apply t_step.
+        constructor.
+        constructor.
+        apply env_all_values.
+      * assumption.
+    + rewrite <- x.
+      apply t_step.
+      constructor.
+      constructor.
+      apply env_all_values.
   - apply IS4.t_step_abstraction.
     apply IHfull.
     lia.
