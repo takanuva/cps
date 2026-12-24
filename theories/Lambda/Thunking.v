@@ -262,7 +262,19 @@ Module IS4.
         * lia.
         * eassumption.
         * assumption.
-    - admit.
+    - generalize dependent Heqn.
+      change (inst f (cobind es f0)) with
+        (cobind (map (inst f) es) (f (length es) f0)); simpl.
+      intros; subst.
+      econstructor.
+      + sigma.
+        eapply H; try reflexivity.
+        * clear; sigma.
+          generalize (inst (subst_upn (length es) f) f0); intros.
+          induction es; simpl; lia.
+        * eassumption.
+        * admit.
+      + admit.
     - generalize dependent Heqn.
       change (inst f (epsilon e)) with
         (epsilon (inst f e)); simpl.
@@ -312,20 +324,11 @@ Module HS.
      earlier work I have done with some of my students at UDESC, which can be
      found in here https://github.com/funcao/LML. *)
 
-  Definition formula: Set :=
-    IS4.type.
-
-  Definition theory: Set :=
-    IS4.env.
-
-  Definition base: formula :=
-    IS4.base.
-
-  Definition arrow: formula -> formula -> formula :=
-    IS4.arrow.
-
-  Definition box: formula -> formula :=
-    IS4.box.
+  Notation formula := IS4.type.
+  Notation theory := IS4.env.
+  Notation base := IS4.base.
+  Notation arrow := IS4.arrow.
+  Notation box := IS4.box.
 
   Inductive axiom: Set :=
     | ax1: formula -> formula -> axiom
@@ -363,13 +366,13 @@ Module HS.
       deduction t (instantiate a)
     | deduction_modus_ponens:
       forall t f g,
-      deduction t (IS4.arrow f g) ->
+      deduction t (arrow f g) ->
       deduction t f ->
       deduction t g
     | deduction_necessity:
       forall t f,
       deduction [] f ->
-      deduction t (IS4.box f).
+      deduction t (box f).
 
   (* Helper lemmas cause Hilbert-style proof systems are a pain. *)
 
@@ -478,7 +481,7 @@ Module HS.
     Forall (fun p => deduction g p /\ IS4.boxed p) d ->
     forall t,
     deduction d t ->
-    deduction g (IS4.box t).
+    deduction g (box t).
   Proof.
     induction 1; simpl; intros.
     - now apply deduction_necessity.
@@ -533,24 +536,24 @@ Module HS.
     | ax1 p q =>
       IS4.abstraction p (IS4.abstraction q (IS4.bound 1))
     | ax2 p q r =>
-      IS4.abstraction (IS4.arrow p (IS4.arrow q r))
-        (IS4.abstraction (IS4.arrow p q)
+      IS4.abstraction (arrow p (arrow q r))
+        (IS4.abstraction (arrow p q)
           (IS4.abstraction p
             (IS4.application
               (IS4.application (IS4.bound 2) (IS4.bound 0))
               (IS4.application (IS4.bound 1) (IS4.bound 0)))))
     | axK p q =>
-      IS4.abstraction (IS4.box (IS4.arrow p q))
-        (IS4.abstraction (IS4.box p)
+      IS4.abstraction (box (arrow p q))
+        (IS4.abstraction (box p)
           (IS4.cobind [IS4.bound 0; IS4.bound 1]
             (IS4.application
               (IS4.epsilon (IS4.bound 1))
               (IS4.epsilon (IS4.bound 0)))))
     | axT p =>
-      IS4.abstraction (IS4.box p)
+      IS4.abstraction (box p)
         (IS4.epsilon (IS4.bound 0))
     | axK4 p =>
-      IS4.abstraction (IS4.box p)
+      IS4.abstraction (box p)
         (IS4.cobind [IS4.bound 0]
           (IS4.bound 0))
     end.
