@@ -13,6 +13,19 @@ Require Import Local.Lambda.Calculus.
 
 Import ListNotations.
 
+(* Contents (TODO: properly document):
+   - The IS4 calculus (see "On an intuitionistic modal logic");
+   - A Hilbert-style proof system for intuitionistic S4;
+   - Proof that IS4 is sound and complete for the Hilbert system;
+   - Girard's translation from the STLC into IS4 (thunking translation);
+   - Proof that Girard's translation allows us to simulate CBN in IS4 (CBV);
+   - Proof that Girard's translation preserves and reflects types.
+
+   TODO: we should make a CPS translation from IS4 into the CPS-calculus, and
+   show that we can decompose the CBN translation into thunking, CBV and some
+   simplification through reduction.
+*)
+
 Module IS4.
 
   Inductive type: Set :=
