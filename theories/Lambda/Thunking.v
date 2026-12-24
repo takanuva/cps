@@ -286,13 +286,51 @@ Module IS4.
       + assumption.
   Admitted.
 
+  Inductive value: term -> Prop :=
+    | value_bound:
+      forall n,
+      value (bound n)
+    | value_abstraction:
+      forall t e,
+      value (abstraction t e)
+    | value_cobind:
+      forall vs f,
+      Forall value vs ->
+      value (cobind vs f).
+
   Inductive step: term -> term -> Prop :=
     | step_beta:
-      forall t e f,
-      step (application (abstraction t e) f) (subst f 0 e)
+      forall t e v,
+      value v ->
+      step (application (abstraction t e) v) (subst v 0 e)
+    | step_force:
+      forall vs f,
+      Forall value vs ->
+      step (epsilon (cobind vs f)) (subst_app vs subst_ids 0 f)
+    | step_abstraction:
+      forall t e1 e2,
+      step e1 e2 ->
+      step (abstraction t e1) (abstraction t e2)
+    | step_application_left:
+      forall f1 f2 e,
+      step f1 f2 ->
+      step (application f1 e) (application f2 e)
+    | step_application_right:
+      forall f e1 e2,
+      step e1 e2 ->
+      step (application f e1) (application f e2)
+    | step_cobind_args:
+      forall es1 es2 f,
+      step_in_list step es1 es2 ->
+      step (cobind es1 f) (cobind es2 f)
+    | step_cobind_body:
+      forall es f1 f2,
+      step f1 f2 ->
+      step (cobind es f1) (cobind es f2)
     | step_epsilon:
-      forall es f,
-      step (epsilon (cobind es f)) (subst_app es subst_ids 0 f).
+      forall e1 e2,
+      step e1 e2 ->
+      step (epsilon e1) (epsilon e2).
 
   Lemma typing_step:
     forall e f,
@@ -301,19 +339,54 @@ Module IS4.
     typing g e t ->
     typing g f t.
   Proof.
-    induction 1; intros.
-    - dependent destruction H.
-      dependent destruction H.
+    fix IH 3.
+    destruct 1; intros.
+    - dependent destruction H0.
+      dependent destruction H0_.
       sigma.
       apply typing_inst with (t0 :: g).
       + assumption.
       + constructor.
         * constructor.
         * assumption.
-    - dependent destruction H.
-      dependent destruction H.
+    - dependent destruction H0.
+      dependent destruction H0.
       sigma.
       admit.
+    - dependent destruction H0.
+      constructor.
+      now apply IH with e1.
+    - dependent destruction H0.
+      constructor 3 with t.
+      + now apply IH with f1.
+      + assumption.
+    - dependent destruction H0.
+      constructor 3 with t.
+      + assumption.
+      + now apply IH with e1.
+    - dependent destruction H0.
+      constructor 4 with d.
+      + assumption.
+      + clear H0 t f.
+        generalize dependent d.
+        generalize dependent g.
+        induction H; intros.
+        * dependent destruction H1.
+          destruct H0.
+          constructor; auto.
+          split; auto.
+          now apply IH with t.
+        * dependent destruction H1.
+          destruct H0.
+          specialize (IHstep_in_list _ _ H1).
+          now constructor.
+    - dependent destruction H0.
+      constructor 4 with d.
+      + now apply IH with f1.
+      + assumption.
+    - dependent destruction H0.
+      constructor.
+      now apply IH with e1.
   Admitted.
 
 End IS4.
