@@ -332,6 +332,58 @@ Module IS4.
       step e1 e2 ->
       step (epsilon e1) (epsilon e2).
 
+  Lemma t_step_abstraction:
+    forall t e1 e2,
+    t(step) e1 e2 ->
+    t(step) (abstraction t e1) (abstraction t e2).
+  Proof.
+    induction 1.
+    - apply t_step.
+      now constructor.
+    - eapply t_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma t_step_application_left:
+    forall f1 f2 e,
+    t(step) f1 f2 ->
+    t(step) (application f1 e) (application f2 e).
+  Proof.
+    induction 1.
+    - apply t_step.
+      now constructor.
+    - eapply t_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma t_step_application_right:
+    forall f e1 e2,
+    t(step) e1 e2 ->
+    t(step) (application f e1) (application f e2).
+  Proof.
+    induction 1.
+    - apply t_step.
+      now constructor.
+    - eapply t_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
+  Lemma t_step_cobind_body:
+    forall es f1 f2,
+    t(step) f1 f2 ->
+    t(step) (cobind es f1) (cobind es f2).
+  Proof.
+    induction 1.
+    - apply t_step.
+      now constructor.
+    - eapply t_trans.
+      + eassumption.
+      + eassumption.
+  Qed.
+
   Lemma typing_step:
     forall e f,
     step e f ->
@@ -693,6 +745,97 @@ Fixpoint is4_term (e: term) (k: nat): IS4.term :=
   | application f x =>
     IS4.application (is4_term f k) (IS4.cobind (copy_env k) (is4_term x k))
   end.
+
+(* TODO: might wanna move this to Calculus.v...? *)
+
+Fixpoint fvar_count (e: term): nat :=
+  match e with
+  | bound n => 1 + n
+  | abstraction t e => (fvar_count e) - 1
+  | application e f => max (fvar_count e) (fvar_count f)
+  end.
+
+Lemma fvar_count_sound:
+  forall e n,
+  n >= fvar_count e ->
+  not_free n e.
+Proof.
+  induction e; simpl; intros.
+  - constructor.
+    lia.
+  - constructor.
+    apply IHe.
+    lia.
+  - constructor.
+    + apply IHe1.
+      lia.
+    + apply IHe2.
+      lia.
+Qed.
+
+Lemma fvar_count_least:
+  forall e,
+  match fvar_count e with
+  | 0 => closed e
+  | S n => free n e
+  end.
+Proof.
+  induction e; simpl; intros.
+  - intro.
+    dependent destruction H.
+    contradiction.
+  - remember (fvar_count e) as n.
+    destruct n; simpl.
+    + constructor.
+      apply IHe.
+    + destruct n; simpl.
+      * constructor.
+        apply fvar_count_sound.
+        lia.
+      * intro.
+        dependent destruction H.
+        contradiction.
+  - remember (fvar_count e1) as n.
+    remember (fvar_count e2) as m.
+    destruct n, m; simpl.
+    + intro.
+      constructor.
+      * apply IHe1.
+      * apply IHe2.
+    + intro.
+      dependent destruction H.
+      contradiction.
+    + intro.
+      dependent destruction H.
+      contradiction.
+    + intro.
+      dependent destruction H.
+      destruct (le_gt_dec n m).
+      * rewrite max_r in H0; auto.
+      * rewrite max_l in H; auto.
+        lia.
+Qed.
+
+Lemma is4_simulation:
+  forall e f,
+  full e f ->
+  forall n,
+  n >= fvar_count e ->
+  t(IS4.step) (is4_term e n) (is4_term f n).
+Proof.
+  induction 1; simpl; intros.
+  - admit.
+  - apply IS4.t_step_abstraction.
+    apply IHfull.
+    lia.
+  - apply IS4.t_step_application_left.
+    apply IHfull.
+    lia.
+  - apply IS4.t_step_application_right.
+    apply IS4.t_step_cobind_body.
+    apply IHfull.
+    lia.
+Admitted.
 
 Fixpoint is4_env (g: env): IS4.env :=
   match g with
