@@ -15,20 +15,6 @@ Variant sort: Set :=
   | iset
   | type (n: nat).
 
-(* TODO: use or remove this... *)
-
-Definition sort_of_product (s1: sort) (s2: sort) :=
-  (* Impredicativity... *)
-  if s2 (* is iset *) then
-    iset
-  else
-    (* Otherwise, largest universe. *)
-    match s1, s2 with
-    | iset, _ => s2
-    | _, iset => s1
-    | type n, type m => type (max n m)
-    end.
-
 (*
   TODO: thunking/later modality.
   TODO: split, for weak sigma types.
