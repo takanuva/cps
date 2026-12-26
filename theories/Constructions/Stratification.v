@@ -35,7 +35,7 @@ Import ListNotations.
 Inductive is_arity: term -> Prop :=
   | is_arity_now:
     forall s,
-    is_arity (sort_term s)
+    is_arity (univ s)
   | is_arity_pi:
     forall t u,
     is_arity u ->
@@ -61,7 +61,7 @@ Inductive type_scheme (R: typing_equivalence) (g: env): term -> Prop :=
 Lemma type_scheme_sort:
   forall R g s,
   valid_env g R ->
-  type_scheme R g (sort_term s).
+  type_scheme R g (univ s).
 Proof.
   intros.
   destruct s.
@@ -71,7 +71,8 @@ Proof.
   - apply type_scheme_mk with (type (1 + n)).
     + now repeat constructor.
     + constructor.
-Qed.
+  - admit.
+Admitted.
 
 (* Local Goal
   forall R,
@@ -124,7 +125,7 @@ Definition schemes_only (R: typing_equivalence) (g: env): Prop :=
   forall d n,
   (* TODO: improve this definition... *)
   item d g n ->
-  exists s: sort, typing g (lift (S n) 0 (snd d)) (sort_term s) R.
+  exists s: sort, typing g (lift (S n) 0 (snd d)) (univ s) R.
 
 Definition well_sorted (R: typing_equivalence) (g: env) (t: term): Prop :=
   schemes_only R g /\ type_scheme R g t.
@@ -211,14 +212,14 @@ Proof.
   - repeat intro.
     dependent destruction H0; simpl.
     + exists s.
-      change (sort_term s) with (lift 1 0 (sort_term s)).
+      change (univ s) with (lift 1 0 (univ s)).
       apply weakening.
       * assumption.
       * now apply valid_env_var with s.
     + destruct IHinfer.
       specialize (H1 d n H0) as (s2, ?).
       exists s2.
-      change (sort_term s2) with (lift 1 0 (sort_term s2)).
+      change (univ s2) with (lift 1 0 (univ s2)).
       replace (lift (S (S n)) 0 (snd d)) with (lift 1 0 (lift (S n) 0 (snd d)))
         by now sigma.
       apply weakening.
@@ -229,7 +230,7 @@ Proof.
     destruct n.
     + dependent destruction H1; simpl.
       exists s.
-      change (sort_term s) with (lift 1 0 (sort_term s)).
+      change (univ s) with (lift 1 0 (univ s)).
       apply weakening.
       * assumption.
       * now apply valid_env_def with s.
@@ -237,7 +238,7 @@ Proof.
       destruct IHinfer1.
       specialize (H2 d n H1) as (s2, ?).
       exists s2.
-      change (sort_term s2) with (lift 1 0 (sort_term s2)).
+      change (univ s2) with (lift 1 0 (univ s2)).
       replace (lift (S (S n)) 0 (snd d)) with (lift 1 0 (lift (S n) 0 (snd d)))
         by now sigma.
       apply weakening.

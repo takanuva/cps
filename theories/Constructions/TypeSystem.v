@@ -75,9 +75,9 @@ Section TypeSystem.
     *)
     | typing_pi:
       forall g t u s,
-      infer (typing g t (sort_term s)) ->
-      infer (typing (decl_var t :: g) u (sort_term s)) ->
-      infer (typing g (pi t u) (sort_term s))
+      infer (typing g t (univ s)) ->
+      infer (typing (decl_var t :: g) u (univ s)) ->
+      infer (typing g (pi t u) (univ s))
 
     (*
         G |- T : s     G, x: T |- U : ISet
@@ -86,7 +86,7 @@ Section TypeSystem.
     *)
     | typing_forall:
       forall g t u s,
-      infer (typing g t (sort_term s)) ->
+      infer (typing g t (univ s)) ->
       infer (typing (decl_var t :: g) u iset) ->
       infer (typing g (pi t u) iset)
 
@@ -131,9 +131,9 @@ Section TypeSystem.
     *)
     | typing_sigma:
       forall g t u s,
-      infer (typing g t (sort_term s)) ->
-      infer (typing (decl_var t :: g) u (sort_term s)) ->
-      infer (typing g (sigma t u) (sort_term s))
+      infer (typing g t (univ s)) ->
+      infer (typing (decl_var t :: g) u (univ s)) ->
+      infer (typing g (sigma t u) (univ s))
 
     (*
                G |- e : T     G |- f : U[e/x]
@@ -208,7 +208,7 @@ Section TypeSystem.
     | typing_if:
       forall g e t s f1 f2,
       infer (typing g e boolean) ->
-      infer (typing (decl_var boolean :: g) t (sort_term s)) ->
+      infer (typing (decl_var boolean :: g) t (univ s)) ->
       infer (typing g f1 (subst bool_tt 0 t)) ->
       infer (typing g f2 (subst bool_ff 0 t)) ->
       infer (typing g (bool_if e t f1 f2) (subst e 0 t))
@@ -221,7 +221,7 @@ Section TypeSystem.
     | typing_conv:
       forall g e t u s,
       infer (typing g e t) ->
-      infer (typing g u (sort_term s)) ->
+      infer (typing g u (univ s)) ->
       R g t u ->
       infer (typing g e u)
 
@@ -239,7 +239,7 @@ Section TypeSystem.
     *)
     | valid_env_var:
       forall g t s,
-      infer (typing g t (sort_term s)) ->
+      infer (typing g t (univ s)) ->
       infer (valid_env (decl_var t :: g))
 
     (*
@@ -252,7 +252,7 @@ Section TypeSystem.
     | valid_env_def:
       forall g e t s,
       infer (typing g e t) ->
-      infer (typing g t (sort_term s)) ->
+      infer (typing g t (univ s)) ->
       infer (valid_env (decl_def e t :: g))
 
     (*
@@ -272,7 +272,7 @@ Section TypeSystem.
     *)
     | valid_subst_lift_var:
       forall g t s,
-      infer (typing g t (sort_term s)) ->
+      infer (typing g t (univ s)) ->
       infer (valid_subst (subst_lift 1) (decl_var t :: g) g)
 
     (*
@@ -285,7 +285,7 @@ Section TypeSystem.
     | valid_subst_lift_def:
       forall g e t s,
       infer (typing g e t) ->
-      infer (typing g t (sort_term s)) ->
+      infer (typing g t (univ s)) ->
       infer (valid_subst (subst_lift 1) (decl_def e t :: g) g)
 
     (*
@@ -307,7 +307,7 @@ Section TypeSystem.
     | valid_subst_cons_var:
       forall g1 g2 f t s e,
       infer (valid_subst f g1 g2) ->
-      infer (typing g2 t (sort_term s)) ->
+      infer (typing g2 t (univ s)) ->
       infer (typing g1 e (inst f t)) ->
       infer (valid_subst (subst_cons e f) g1 (decl_var t :: g2))
 
@@ -319,7 +319,7 @@ Section TypeSystem.
     | valid_subst_cons_def:
       forall g1 g2 f t s e,
       infer (valid_subst f g1 g2) ->
-      infer (typing g2 t (sort_term s)) ->
+      infer (typing g2 t (univ s)) ->
       infer (typing g1 e (inst f t)) ->
       infer (valid_subst (subst_cons e f) g1 (decl_def e t :: g2)).
 
@@ -587,9 +587,9 @@ Admitted.
 
 (* -------------------------------------------------------------------------- *)
 
-Lemma inst_sort_simpl:
+Lemma inst_univ_simpl:
   forall f s,
-  inst f (sort_term s) = sort_term s.
+  inst f (univ s) = univ s.
 Proof.
   intros.
   reflexivity.
@@ -599,8 +599,8 @@ Lemma typing_uplift:
   forall f g1 g2 R,
   valid_subst f g2 g1 R ->
   forall t s1 s2,
-  typing g1 t (sort_term s1) R ->
-  typing g2 (inst f t) (sort_term s2) R ->
+  typing g1 t (univ s1) R ->
+  typing g2 (inst f t) (univ s2) R ->
   valid_subst
     (subst_cons (var 0) (subst_comp f (subst_lift 1)))
     (decl_var (inst f t) :: g2) (decl_var t :: g1) R.
@@ -697,10 +697,10 @@ Proof.
     specialize (IHinfer1 _ _ _ eq_refl).
     specialize (IHinfer2 _ _ _ eq_refl).
     change (inst f (pi t u)) with (pi (f 0 t) (f 1 u)).
-    rewrite inst_sort_simpl.
+    rewrite inst_univ_simpl.
     apply typing_pi.
     + sigma.
-      change (sort_term s) with (inst f (sort_term s)).
+      change (univ s) with (inst f (univ s)).
       now apply IHinfer1.
     + sigma.
       (* This is an equality, sure. *)
@@ -710,7 +710,7 @@ Proof.
       apply typing_uplift with s s.
       * assumption.
       * assumption.
-      * change (sort_term s) with (inst f (sort_term s)).
+      * change (univ s) with (inst f (univ s)).
         now apply IHinfer1.
   - admit.
   - admit.
@@ -729,7 +729,7 @@ Proof.
     specialize (IHinfer2 _ _ _ eq_refl).
     apply typing_conv with (inst f t) s.
     + now apply IHinfer1.
-    + change (sort_term s) with (inst f (sort_term s)).
+    + change (univ s) with (inst f (univ s)).
       now apply IHinfer2.
     + (* Cumulativity is stable under substitution! *)
       admit.

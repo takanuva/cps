@@ -272,7 +272,7 @@ Qed.
 (* -------------------------------------------------------------------------- *)
 
 Definition welltyped_type (g: env) :=
-  { t: term | exists s: sort, typing g t (sort_term s) std }.
+  { t: term | exists s: sort, typing g t (univ s) std }.
 
 Program Definition type_setoid (g: env): Setoid := {|
   setoid_carrier := welltyped_type g;
@@ -337,7 +337,7 @@ Program Definition term_model: CwF := {|
   (* cwf_ext (G: welltyped_env) (T: welltyped_type G) :=
     decl_var (`T) :: (`G); *)
   cwf_u (G: welltyped_env) (n: nat) :=
-    sort_term (type n);
+    univ (type n);
   cwf_t (G: welltyped_env) (n: nat) U :=
     U;
   cwf_lift (G: welltyped_env) n l (H: n < l) U :=
@@ -364,7 +364,7 @@ Next Obligation of term_model.
   destruct T as (t, (u, ?H)); simpl in *.
   exists u.
   (* Since substitution doesn't change sorts... *)
-  change (sort_term u) with (inst s (sort_term u)).
+  change (univ u) with (inst s (univ u)).
   now apply typing_inst with g.
 Qed.
 

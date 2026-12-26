@@ -197,13 +197,13 @@ Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
   | cbv_dcps_type_iset:
     forall g,
     TT.infer TT.std (TT.valid_env g) ->
-    cbv_dcps g (TT.sort_term (TT.iset)) (TT.sort_term (TT.type 0))
+    cbv_dcps g (TT.univ (TT.iset)) (TT.univ (TT.type 0))
       code_iset
 
   | cbv_dcps_type_type:
     forall g n,
     TT.infer TT.std (TT.valid_env g) ->
-    cbv_dcps g (TT.sort_term (TT.type n)) (TT.sort_term (TT.type (1 + n)))
+    cbv_dcps g (TT.univ (TT.type n)) (TT.univ (TT.type (1 + n)))
       (code_type n)
 .
 

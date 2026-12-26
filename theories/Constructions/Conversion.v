@@ -352,9 +352,9 @@ Inductive accumulator: term -> Prop :=
     accumulator (force a)
 
 with exvalue: term -> Prop :=
-  | exvalue_sort:
+  | exvalue_univ:
     forall s,
-    exvalue (sort_term s)
+    exvalue (univ s)
   | exvalue_pi:
     forall t u,
     exvalue (pi t u)

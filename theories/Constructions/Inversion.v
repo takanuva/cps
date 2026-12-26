@@ -51,7 +51,7 @@ Section Inversion.
     forall g e t,
     typing g e t R ->
     exists s,
-    typing g t (sort_term s) R.
+    typing g t (univ s) R.
   Proof.
     intros.
     dependent induction H.
@@ -70,6 +70,7 @@ Section Inversion.
         now constructor.
       + exists (type (1 + n)).
         now constructor.
+      + admit.
     - apply valid_env_typing in H.
       clear - H.
       exists (type 0).
@@ -87,6 +88,7 @@ Section Inversion.
         now constructor.
       + exists (type (1 + n)).
         now constructor.
+      + admit.
     - admit.
     - admit.
     - admit.

@@ -9,28 +9,30 @@ Require Import Local.Substitution.
 
 (* Slightly unusual type system: we don't have an universe of propositions yet,
    but we do have impredicative (computationally relevant) sets and an infinite
-   hierarchy of predicative types. *)
+   hierarchy of predicative types.
+
+   TODO: fix and improve comments/docs on this! *)
 
 Variant sort: Set :=
   | iset
-  | type (n: nat).
+  | type (n: nat)
+  | kind (n: nat).
 
 (*
-  TODO: thunking/later modality.
   TODO: split, for weak sigma types.
 *)
 
 Inductive term: Set :=
   (* Sorts. *)
-  | sort_term (s: sort)
+  | univ (s: sort)
   (* Variables. *)
   | bound (n: nat)
-  (* Products. *)
+  (* Dependent products. *)
   | pi (t: term) (u: term)
   | abstraction (t: term) (e: term)
   | application (e: term) (f: term)
   | definition (e: term) (t: term) (f: term)
-  (* Pairs. *)
+  (* Dependent pairs. *)
   | sigma (t: term) (u: term)
   | pair (e: term) (f: term) (t: term)
   | proj1 (e: term)
@@ -40,17 +42,17 @@ Inductive term: Set :=
   | bool_tt
   | bool_ff
   | bool_if (e: term) (t: term) (f1: term) (f2: term)
-  (* Thunks. *)
+  (* Thunks (a modality!). *)
   | thunk (t: term)
   | delay (e: term)
   | force (e: term).
 
-Global Coercion sort_term: sort >-> term.
+Global Coercion univ: sort >-> term.
 
 Fixpoint traverse g k e: term :=
   match e with
-  | sort_term s =>
-    sort_term s
+  | univ s =>
+    univ s
   | bound n =>
     g k n 
   | pi t u =>
@@ -248,9 +250,9 @@ Definition env: Set :=
   list decl.
 
 Inductive value: term -> Prop :=
-  | value_sort:
+  | value_univ:
     forall s,
-    value (sort_term s)
+    value (univ s)
   | value_bound:
     forall n,
     value (bound n)
