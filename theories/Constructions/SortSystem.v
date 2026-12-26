@@ -4,6 +4,7 @@
 
 Require Import Local.Prelude.
 Require Import Local.Constructions.Calculus.
+Require Import Local.Constructions.Cumulativity.
 
 (*
 Definition sort_of_product (s1: sort) (s2: sort) :=
