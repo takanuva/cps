@@ -988,7 +988,7 @@ Qed.
 
 (* TODO: might wanna move this lemma, I think. *)
 
-Local Lemma forall2_pointwise:
+Lemma forall2_pointwise:
   forall T U,
   forall P: T -> U -> Prop,
   forall ts us,
@@ -1017,6 +1017,28 @@ Proof.
         --- apply H0 with (S n).
             +++ now constructor 2.
             +++ now constructor 2.
+Qed.
+
+(* TODO: this one too!!! Also, rename, please? *)
+
+Lemma forall2_into_pointwise:
+  forall T U,
+  forall P: T -> U -> Prop,
+  forall ts us,
+  Forall2 P ts us ->
+  forall n t u,
+  item t ts n ->
+  item u us n ->
+  P t u.
+Proof.
+  induction 1; simpl; intros.
+  - exfalso.
+    inversion H.
+  - dependent destruction H1.
+    + dependent destruction H2.
+      assumption.
+    + dependent destruction H2.
+      now apply IHForall2 with n.
 Qed.
 
 Lemma copy_env_inversion:

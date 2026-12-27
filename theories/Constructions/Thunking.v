@@ -60,6 +60,10 @@ Inductive is4_embed_term: IS4.term -> term -> Prop :=
     is4_embed_term e1 f1 ->
     is4_embed_term e2 f2 ->
     is4_embed_term (IS4.application e1 e2) (application f1 f2)
+  | is4_embed_term_cobind:
+    forall es e f,
+    is4_embed_term (subst_app es subst_ids 0 e) f ->
+    is4_embed_term (IS4.cobind es e) (delay f)
   | is4_embed_term_epsilon:
     forall e f,
     is4_embed_term e f ->
@@ -179,17 +183,54 @@ Proof.
     apply IHis4_embed_type.
 Qed.
 
+(* TODO: move this...? *)
+
+Lemma is4_box_subst_typing:
+  forall es g g',
+  Forall2 (fun t f => IS4.typing g f t /\ IS4.boxed t) g' es ->
+  IS4.subst_typing (subst_app es subst_ids) g (g' ++ g).
+Proof.
+  intros.
+  pose proof forall2_into_pointwise.
+  specialize (H0 _ _ _ _ _ H).
+  apply Forall2_length in H.
+  generalize dependent g'.
+  generalize dependent g.
+  induction es; simpl; intros.
+  - destruct g'.
+    + clear H; simpl.
+      apply IS4.subst_typing_extensional with subst_ids.
+      * constructor.
+      * now sigma.
+    + exfalso.
+      inversion H.
+  - destruct g'.
+    + exfalso.
+      inversion H.
+    + simpl in H |- *.
+      apply IS4.subst_typing_extensional with
+        (subst_cons a (subst_app es subst_ids)).
+      * constructor.
+        --- apply IHes; auto; intros.
+            apply H0 with (S n).
+            +++ now constructor.
+            +++ now constructor.
+        --- apply H0 with 0.
+            +++ constructor.
+            +++ constructor.
+      * now sigma.
+Qed.
+
 (* TODO: this is more restrictive then it should... embeddings always exist! *)
 
 Lemma is4_embed_is_type_preserving:
-  forall g e t,
-  IS4.typing g e t ->
-  forall d,
-  is4_embed_env g d ->
-  forall f,
+  forall e f,
   is4_embed_term e f ->
-  forall u,
+  forall g d,
+  is4_embed_env g d ->
+  forall t u,
   is4_embed_type t u ->
+  IS4.typing g e t ->
   typing d f u std.
 Proof.
   induction 1; intros.
@@ -200,37 +241,45 @@ Proof.
     + reflexivity.
     + sigma.
       now apply is4_type_stable_under_substitution with t.
-  - dependent destruction H1.
-    dependent destruction H3.
-    assert (u = u1).
-    + now apply is4_embed_type_is_a_function with t.
-    + subst.
-      constructor.
-      apply IHtyping.
-      * now constructor.
-      * assumption.
-      * assumption.
-  - dependent destruction H2.
-    destruct is4_embed_type_is_total with (IS4.arrow t s) as (y, ?H).
+  - dependent destruction H3.
     dependent destruction H2.
-    econstructor.
-    + apply IHtyping1.
+    assert (u = u1); subst.
+    + now apply is4_embed_type_is_a_function with t.
+    + constructor.
+      eapply IHis4_embed_term.
+      * constructor; eauto.
+      * eassumption.
       * assumption.
+  - dependent destruction H3.
+    destruct is4_embed_type_is_total with (IS4.arrow t s) as (y, ?H).
+    dependent destruction H3.
+    econstructor.
+    + apply IHis4_embed_term1 with g (IS4.arrow t s).
       * assumption.
       * constructor; eauto.
-    + apply IHtyping2.
       * assumption.
-      * assumption.
-      * assumption.
+    + now apply IHis4_embed_term2 with g t.
     + assert (u = u2); subst.
       * now apply is4_embed_type_is_a_function with s.
       * sigma.
         now apply is4_type_stable_under_substitution with s.
-  - inversion H2.
-  - dependent destruction H1.
+  - dependent destruction H2.
+    dependent destruction H1.
+    rename d0 into g'.
     constructor.
-    apply IHtyping.
-    + now apply is4_env_embed_unlock.
+    apply IHis4_embed_term with g t.
+    + (* Hm, how do we deal with this one...? *)
+      admit.
     + assumption.
+    + sigma.
+      apply IS4.typing_inst with (g' ++ g).
+      * (* Well, this is just weakening! *)
+        admit.
+      * now apply is4_box_subst_typing.
+  - dependent destruction H2.
+    constructor.
+    apply IHis4_embed_term with g (IS4.box t).
+    + now apply is4_env_embed_unlock.
     + now constructor.
-Qed.
+    + assumption.
+Admitted.
