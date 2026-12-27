@@ -77,6 +77,47 @@ Inductive spec_cumul: sort -> sort -> Prop :=
     forall n,
     spec_cumul (kind n) (type n) *).
 
+Lemma spec_cumul_wf:
+  well_founded spec_cumul.
+Proof.
+  intros s.
+  destruct s.
+  - constructor; intros.
+    exfalso.
+    inversion H.
+  - induction n.
+    + constructor; intros.
+      dependent destruction H.
+      constructor; intros.
+      exfalso.
+      inversion H.
+    + constructor; intros.
+      dependent destruction H.
+      assumption.
+  - induction n.
+    + constructor; intros.
+      exfalso.
+      inversion H.
+    + constructor; intros.
+      dependent destruction H.
+      assumption.
+Qed.
+
+Lemma t_spec_cumul_wf:
+  well_founded t(spec_cumul).
+Proof.
+  intros s.
+  induction spec_cumul_wf with s.
+  clear H.
+  constructor; intros.
+  apply clos_trans_t1n_iff in H.
+  induction H.
+  - now apply H0.
+  - apply IHclos_trans_1n; intros.
+    + now apply H0.
+    + now constructor.
+Qed.
+
 Definition spec: CTS sort := {|
   cts_ax := spec_ax;
   cts_rule := spec_rule;
@@ -84,17 +125,6 @@ Definition spec: CTS sort := {|
 |}.
 
 Global Hint Constructors spec_cumul: cps.
-
-Lemma spec_cumul_axiom:
-  forall s1 s2,
-  rt(spec_cumul) s1 s2 ->
-  rt(spec_cumul) (axiom s1) (axiom s2).
-Proof.
-  induction 1.
-  - destruct H; eauto with cps.
-  - auto with cps.
-  - eauto with cps.
-Qed.
 
 Inductive rt_spec_cumul: sort -> sort -> Prop :=
   | rt_spec_cumul_base:
@@ -149,6 +179,17 @@ Proof.
       * eauto with cps.
     + induction H; eauto with cps.
     + induction H; eauto with cps.
+Qed.
+
+Lemma spec_cumul_axiom:
+  forall s1 s2,
+  rt(spec_cumul) s1 s2 ->
+  rt(spec_cumul) (axiom s1) (axiom s2).
+Proof.
+  induction 1.
+  - destruct H; eauto with cps.
+  - auto with cps.
+  - eauto with cps.
 Qed.
 
 Lemma spec_cumul_rule:
