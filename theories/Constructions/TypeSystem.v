@@ -361,16 +361,16 @@ Section TypeSystem.
       now apply typing_ref with e t.
   Qed.
 
-  (* Coq term: [\X: Prop.\x: X.x]. *)
   Example polymorphic_id_term: term :=
+    (* Coq term: \X: Prop.\x: X.x. *)
     abstraction iset (abstraction (bound 0) (bound 0)).
 
-  (* Coq term: [Pi X: Prop.X -> X]. *)
   Example polymorphic_id_type: term :=
+    (* Coq term: (X: Prop) -> X -> X. *)
     pi iset (pi (bound 0) (bound 1)).
 
   (* Let's check typeability. *)
-  Local Goal
+  Example polymorphic_id_is_well_typed:
     infer (typing env_nil polymorphic_id_term polymorphic_id_type).
   Proof.
     repeat econstructor.
@@ -387,6 +387,62 @@ Section TypeSystem.
     - now vm_compute.
     - now vm_compute.
   Qed. *)
+
+  Example axiom_K_term: term :=
+    (* Coq term: \A.\B.\f.\x.delay (force f (force x)) *)
+    abstraction (thunk iset)
+      (abstraction (thunk iset)
+        (abstraction (thunk (pi (force (bound 1)) (force (bound 1))))
+          (abstraction (thunk (force (bound 2)))
+            (delay (application (force (bound 1)) (force (bound 0))))))).
+
+  Example axiom_K_type: term :=
+    (* Coq term: (A: []ISet) ->
+                 (B: []ISet) ->
+                 [](force A -> force B) ->
+                 [](force A) ->
+                 [](force B) *)
+    pi (thunk iset)
+      (pi (thunk iset)
+        (pi (thunk (pi (force (bound 1)) (force (bound 1))))
+          (pi (thunk (force (bound 2)))
+            (thunk (force (bound 2)))))).
+
+  Example axiom_K_is_well_typed:
+    infer (typing env_nil axiom_K_term axiom_K_type).
+  Proof.
+    repeat econstructor.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+    - now vm_compute.
+  Qed.
+
+  Example axiom_T_term: term :=
+    (* Coq term: \A.\x.force x *)
+    abstraction (thunk iset)
+      (abstraction (thunk (force (bound 0)))
+        (force (bound 0))).
+
+  Example axiom_T_type: term :=
+    (* Coq term: (A: []ISet) -> thunk (force A) -> A *)
+    pi (thunk iset)
+      (pi (thunk (force (bound 0)))
+        (force (bound 1))).
+
+  Example axiom_T_is_well_typed:
+    infer (typing env_nil axiom_T_term axiom_T_type).
+  Proof.
+    repeat econstructor.
+    now vm_compute.
+  Qed.
 
 End TypeSystem.
 
