@@ -6,6 +6,7 @@ Require Import List.
 Require Local.Constructions.Calculus.
 Require Local.Constructions.Conversion.
 Require Local.Constructions.Cumulativity.
+Require Local.Constructions.SortSystem.
 Require Local.Constructions.Confluence.
 Require Local.Constructions.TypeSystem.
 Require Local.Constructions.Inversion.
@@ -21,6 +22,7 @@ Import ListNotations.
 Include Calculus.
 Include Conversion.
 Include Cumulativity.
+Include SortSystem.
 Include Confluence.
 Include TypeSystem.
 Include Inversion.
@@ -50,7 +52,7 @@ Example dependent_example1_type: term :=
           (application 2 0)))).
 
 Example dependent_example1_typed:
-  typing [] dependent_example1 dependent_example1_type conv.
+  typing env_nil dependent_example1 dependent_example1_type conv.
 Proof.
   unfold dependent_example1.
   unfold dependent_example1_type.

@@ -125,7 +125,7 @@ Definition schemes_only (R: typing_equivalence) (g: env): Prop :=
   forall d n,
   (* TODO: improve this definition... *)
   item d g n ->
-  exists s: sort, typing g (lift (S n) 0 (snd d)) (univ s) R.
+  exists s: sort, typing g (lift (S n) 0 (decl_type d)) (univ s) R.
 
 Definition well_sorted (R: typing_equivalence) (g: env) (t: term): Prop :=
   schemes_only R g /\ type_scheme R g t.
@@ -153,14 +153,14 @@ Proof.
     + constructor.
   (* Case: var. *)
   - subst; split; auto.
-    destruct IHinfer with (@None term, t) n as (s, ?).
+    destruct IHinfer with (decl_var t) n as (s, ?).
     + assumption.
     + econstructor.
       * eassumption.
       * constructor.
   (* Case: ref. *)
   - subst; split; auto.
-    destruct IHinfer with (Some e, t) n as (s, ?).
+    destruct IHinfer with (decl_def e t) n as (s, ?).
     + assumption.
     + econstructor.
       * eassumption.
@@ -220,8 +220,8 @@ Proof.
       specialize (H1 d n H0) as (s2, ?).
       exists s2.
       change (univ s2) with (lift 1 0 (univ s2)).
-      replace (lift (S (S n)) 0 (snd d)) with (lift 1 0 (lift (S n) 0 (snd d)))
-        by now sigma.
+      replace (lift (S (S n)) 0 (decl_type d)) with
+        (lift 1 0 (lift (S n) 0 (decl_type d))) by now sigma.
       apply weakening.
       * assumption.
       * now apply valid_env_var with s.
@@ -239,8 +239,8 @@ Proof.
       specialize (H2 d n H1) as (s2, ?).
       exists s2.
       change (univ s2) with (lift 1 0 (univ s2)).
-      replace (lift (S (S n)) 0 (snd d)) with (lift 1 0 (lift (S n) 0 (snd d)))
-        by now sigma.
+      replace (lift (S (S n)) 0 (decl_type d)) with
+        (lift 1 0 (lift (S n) 0 (decl_type d))) by now sigma.
       apply weakening.
       * assumption.
       * now apply valid_env_def with s.

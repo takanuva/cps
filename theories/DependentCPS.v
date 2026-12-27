@@ -165,6 +165,8 @@ Definition CBV_ABS b kt vt: pseudoterm :=
 Definition CBV_APP b c ft vt: pseudoterm :=
   (bind b [ft] (bind c [vt] PIVOT)).
 
+(*
+
 Inductive cbv_dcps: TT.env -> TT.term -> TT.term -> pseudoterm -> Prop :=
   | cbv_dcps_term_var:
     forall g d n t,
@@ -304,3 +306,5 @@ Proof.
   - admit.
   - admit.
 Admitted.
+
+*)

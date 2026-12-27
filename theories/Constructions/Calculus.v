@@ -7,6 +7,8 @@ Require Import Arith.
 Require Import Local.Prelude.
 Require Import Local.Substitution.
 
+Import ListNotations.
+
 (* Slightly unusual type system: we don't have an universe of propositions yet,
    but we do have impredicative (computationally relevant) sets and an infinite
    hierarchy of predicative types.
@@ -238,17 +240,38 @@ Fixpoint apply_context (h: context) (x: term): term :=
 
 Coercion apply_context: context >-> Funclass.
 
-Definition decl: Set :=
-  option term * term.
+Inductive decl: Set :=
+  | decl_var (t: term)
+  | decl_def (e: term) (t: term).
 
-Definition decl_var (t: term): decl :=
-  (None, t).
+Definition decl_type (d: decl): term :=
+  match d with
+  | decl_var t => t
+  | decl_def e t => t
+  end.
 
-Definition decl_def (e: term) (t: term): decl :=
-  (Some e, t).
+Inductive env: Set :=
+  | env_nil
+  | env_cons (d: decl) (g: env)
+  | env_lock (g: env).
 
-Definition env: Set :=
-  list decl.
+Global Coercion env_cons: decl >-> Funclass.
+
+Fixpoint env_to_list (g: env): list decl :=
+  match g with
+  | env_nil => []
+  | env_cons d g => d :: env_to_list g
+  | env_lock g => []
+  end.
+
+Global Coercion env_to_list: env >-> list.
+
+Fixpoint env_unlock (g: env): env :=
+  match g with
+  | env_nil => env_nil
+  | env_cons d g => env_cons d (env_unlock g)
+  | env_lock g => env_unlock g
+  end.
 
 Inductive value: term -> Prop :=
   | value_univ:
@@ -271,10 +294,15 @@ Inductive value: term -> Prop :=
     value e ->
     value f ->
     value (pair e f t)
+  | value_bool:
+    value boolean
   | value_true:
     value bool_tt
   | value_false:
     value bool_ff
+  | value_thunk:
+    forall t,
+    value (thunk t)
   | value_delay:
     forall e,
     value (delay e).

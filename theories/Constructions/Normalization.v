@@ -217,7 +217,7 @@ Definition bottom: term :=
 
 Lemma bottom_typeable:
   forall R,
-  typing [] bottom iset R.
+  typing env_nil bottom iset R.
 Proof.
   intros.
   unfold bottom.
@@ -231,19 +231,21 @@ Qed.
    Interpretation", as their Lemma 5.19. *)
 
 Corollary consistency:
-  ~exists e, typing [] e bottom std.
+  ~exists e, typing env_nil e bottom std.
 Proof.
   (* Assume there's an e that is typeable as bottom. *)
   intros (e, ?).
   (* So there's a term in normal form that also is. *)
-  assert (exists2 f, typing [] f bottom std & normal (step []) f) as (f, ?, ?).
+  assert (exists2 f, typing env_nil f bottom std & normal (step env_nil) f).
   - (* We calculate it from strong normalization and subject reduction. *)
-    destruct normal_form_is_decidable with ([]: env) e bottom as (f, ?, ?).
+    destruct normal_form_is_decidable with env_nil e bottom as (f, ?H, ?H).
     + assumption.
     + exists f; auto.
       now apply subject_reduction with e.
   - (* So, forget the non-normal one. *)
-    clear e H; rename f into e.
+    clear e H.
+    (* And proceed with the normal... *)
+    destruct H0 as (e, ?H, ?H).
     (* Yadda, yadda, yadda... *)
     admit.
 Admitted.

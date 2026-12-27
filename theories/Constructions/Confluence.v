@@ -28,11 +28,14 @@ Proof.
   apply step_is_confluent.
 Qed.
 
+(* TODO: this definition has to be fixed! To be fair, it seems it was already
+   broken before I changed the definition of environments, anyways...
+
 Inductive step_env: relation env :=
   | step_env_head:
     forall g e1 e2,
     step g e1 e2 ->
-    step_env (decl_var e1 :: g) (decl_var e2 :: g)
+    step_env (decl_var e1 g) (decl_var e2 g)
   | step_env_tail:
     forall g1 g2 e,
     step_env g1 g2 ->
@@ -95,6 +98,8 @@ Proof.
   - eauto with cps.
 Qed.
 
+*)
+
 Lemma conv_trans:
   forall g,
   transitive (conv g).
@@ -116,7 +121,7 @@ Proof.
       assert (exists t1 f3,
         z = abstraction t1 f3 /\
           rt(step g) t t1 /\
-          rt(step (decl_var t :: g)) f1 f3) by admit.
+          rt(step (decl_var t g)) f1 f3) by admit.
       destruct H5 as (t1, (f3, ?H)).
       destruct H5.
       destruct H6.

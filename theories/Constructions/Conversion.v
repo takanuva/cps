@@ -19,13 +19,13 @@ Structure compatible (R: typing_equivalence): Prop := {
     R g t1 t2 -> R g (pi t1 u) (pi t2 u);
   compatible_pi2:
     forall g t u1 u2,
-    R (decl_var t :: g) u1 u2 -> R g (pi t u1) (pi t u2);
+    R (decl_var t g) u1 u2 -> R g (pi t u1) (pi t u2);
   compatible_abs1:
     forall g t1 t2 e,
     R g t1 t2 -> R g (abstraction t1 e) (abstraction t2 e);
   compatible_abs2:
     forall g t e1 e2,
-    R (decl_var t :: g) e1 e2 -> R g (abstraction t e1) (abstraction t e2)
+    R (decl_var t g) e1 e2 -> R g (abstraction t e1) (abstraction t e2)
   (* compatible_app1:
   compatible_app2:
   compatible_def1:
@@ -60,7 +60,7 @@ Inductive step: env -> relation term :=
     step g (definition e t f) (subst e 0 f)
   (* Delta reduction. *)
   | step_delta:
-    forall g t e n,
+    forall (g: env) t e n,
     item (decl_def e t) g n ->
     step g (bound n) (lift (1 + n) 0 e)
   (* Pi reductions. *)
@@ -93,13 +93,11 @@ Proof.
   - destruct n.
     + clear IHg.
       destruct a.
-      destruct o.
-      * rename t0 into e.
-        left.
-        exists e, t.
-        constructor.
       * right; intros (e, (u, ?)).
         inversion H.
+      * left.
+        exists e, t.
+        constructor.
     + destruct IHg with n.
       * left.
         destruct s as (e, ?H).
@@ -369,10 +367,15 @@ with exvalue: term -> Prop :=
     exvalue e ->
     exvalue f ->
     exvalue (pair e f t)
+  | exvalue_bool:
+    exvalue boolean
   | exvalue_true:
     exvalue bool_tt
   | exvalue_false:
     exvalue bool_ff
+  | exvalue_thunk:
+    forall t,
+    exvalue (thunk t)
   | exvalue_delay:
     forall e,
     exvalue (delay e)
@@ -393,6 +396,8 @@ Proof.
   - constructor.
   - constructor.
   - now constructor.
+  - constructor.
+  - constructor.
   - constructor.
   - constructor.
   - constructor.
@@ -428,14 +433,14 @@ Inductive conv: typing_equivalence :=
     forall g e1 e2 t f1 f2,
     rt(step g) e1 (abstraction t f1) ->
     rt(step g) e2 f2 ->
-    conv (decl_var t :: g) f1 (application (lift 1 0 f2) (bound 0)) ->
+    conv (decl_var t g) f1 (application (lift 1 0 f2) (bound 0)) ->
     conv g e1 e2
   (* Eta-expansion for lambda, abstraction on the right. *)
   | conv_eta_right:
     forall g e1 e2 t f1 f2,
     rt(step g) e1 f1 ->
     rt(step g) e2 (abstraction t f2) ->
-    conv (decl_var t :: g) (application (lift 1 0 f1) (bound 0)) f2 ->
+    conv (decl_var t g) (application (lift 1 0 f1) (bound 0)) f2 ->
     conv g e1 e2
   (* Surjective pairing, pair on the left. *)
   | conv_sur_left:
@@ -518,7 +523,7 @@ Qed.
 
 Lemma conv_abstraction:
   forall g e1 e2 t,
-  conv (decl_var t :: g) e1 e2 ->
+  conv (decl_var t g) e1 e2 ->
   conv g (abstraction t e1) (abstraction t e2).
 Proof.
   intros.

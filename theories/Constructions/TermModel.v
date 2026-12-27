@@ -158,14 +158,14 @@ Definition terminal_subst (g: env): @substitution term :=
   iterate (length g) (fun s => subst_comp s (subst_lift 1)) subst_ids.
 
 Lemma terminal_subst_nil:
-  terminal_subst [] = subst_ids.
+  terminal_subst env_nil = subst_ids.
 Proof.
   reflexivity.
 Qed.
 
 Lemma terminal_subst_cons:
-  forall g t,
-  terminal_subst (t :: g) = subst_comp (terminal_subst g) (subst_lift 1).
+  forall g (t: decl),
+  terminal_subst (t g) = subst_comp (terminal_subst g) (subst_lift 1).
 Proof.
   intros.
   reflexivity.
@@ -181,11 +181,13 @@ Proof.
   - rewrite terminal_subst_cons.
     rewrite IHg.
     now sigma.
+  - simpl; cbn.
+    now sigma.
 Qed.
 
 Lemma terminal_subst_is_valid:
   forall g: welltyped_env,
-  valid_subst (terminal_subst (`g)) (`g) [] std.
+  valid_subst (terminal_subst (`g)) (`g) env_nil std.
 Proof.
   destruct g as (g, ?H); simpl.
   induction g; simpl.
@@ -201,11 +203,13 @@ Proof.
       dependent destruction H.
       * now apply valid_subst_lift_var with s.
       * now apply valid_subst_lift_def with s.
+  - exfalso.
+    inversion H.
 Qed.
 
 Lemma terminal_subst_is_unique:
   forall g s,
-  valid_subst s g [] std ->
+  valid_subst s g env_nil std ->
   subst_equiv s (terminal_subst g).
 Proof.
   intros.
@@ -314,7 +318,7 @@ Qed.
 Program Definition term_model: CwF := {|
   cwf_cat := term_category;
   cwf_empty := {|
-    terminal := [];
+    terminal := env_nil;
     terminal_hom := terminal_subst
   |};
   cwf_ty (G: welltyped_env) :=

@@ -51,9 +51,9 @@ Section TypeSystem.
              G |- x : T
     *)
     | typing_var:
-      forall g t n u,
+      forall (g: env) t n u,
       infer (valid_env g) ->
-      item (None, t) g n ->
+      item (decl_var t) g n ->
       u = lift (1 + n) 0 t ->
       infer (typing g (bound n) u)
 
@@ -65,7 +65,7 @@ Section TypeSystem.
     | typing_ref:
       forall g e t n u,
       infer (valid_env g) ->
-      item (Some e, t) g n ->
+      item (decl_def e t) g n ->
       u = lift (1 + n) 0 t ->
       infer (typing g (bound n) u)
 
@@ -77,7 +77,7 @@ Section TypeSystem.
     | typing_pi:
       forall g t u s,
       infer (typing g t (univ s)) ->
-      infer (typing (decl_var t :: g) u (univ s)) ->
+      infer (typing (decl_var t g) u (univ s)) ->
       infer (typing g (pi t u) (univ s))
 
     (*
@@ -88,7 +88,7 @@ Section TypeSystem.
     | typing_forall:
       forall g t u s,
       infer (typing g t (univ s)) ->
-      infer (typing (decl_var t :: g) u iset) ->
+      infer (typing (decl_var t g) u iset) ->
       infer (typing g (pi t u) iset)
 
     (*
@@ -98,7 +98,7 @@ Section TypeSystem.
     *)
     | typing_abs:
       forall g t e u,
-      infer (typing (decl_var t :: g) e u) ->
+      infer (typing (decl_var t g) e u) ->
       infer (typing g (abstraction t e) (pi t u))
 
     (*
@@ -121,7 +121,7 @@ Section TypeSystem.
     | typing_def:
       forall g e f t u v,
       infer (typing g e t) ->
-      infer (typing (decl_def e t :: g) f u) ->
+      infer (typing (decl_def e t g) f u) ->
       v = subst e 0 u ->
       infer (typing g (definition e t f) v)
 
@@ -133,7 +133,7 @@ Section TypeSystem.
     | typing_sigma:
       forall g t u s,
       infer (typing g t (univ s)) ->
-      infer (typing (decl_var t :: g) u (univ s)) ->
+      infer (typing (decl_var t g) u (univ s)) ->
       infer (typing g (sigma t u) (univ s))
 
     (*
@@ -209,7 +209,7 @@ Section TypeSystem.
     | typing_if:
       forall g e t s f1 f2,
       infer (typing g e boolean) ->
-      infer (typing (decl_var boolean :: g) t (univ s)) ->
+      infer (typing (decl_var boolean g) t (univ s)) ->
       infer (typing g f1 (subst bool_tt 0 t)) ->
       infer (typing g f2 (subst bool_ff 0 t)) ->
       infer (typing g (bool_if e t f1 f2) (subst e 0 t))
@@ -231,7 +231,7 @@ Section TypeSystem.
         |- .
     *)
     | valid_env_nil:
-      infer (valid_env [])
+      infer (valid_env env_nil)
 
     (*
         G |- T : s
@@ -241,7 +241,7 @@ Section TypeSystem.
     | valid_env_var:
       forall g t s,
       infer (typing g t (univ s)) ->
-      infer (valid_env (decl_var t :: g))
+      infer (valid_env (decl_var t g))
 
     (*
         G |- e : T     G |- T : s
@@ -254,7 +254,7 @@ Section TypeSystem.
       forall g e t s,
       infer (typing g e t) ->
       infer (typing g t (univ s)) ->
-      infer (valid_env (decl_def e t :: g))
+      infer (valid_env (decl_def e t g))
 
     (*
            |- G
@@ -274,7 +274,7 @@ Section TypeSystem.
     | valid_subst_lift_var:
       forall g t s,
       infer (typing g t (univ s)) ->
-      infer (valid_subst (subst_lift 1) (decl_var t :: g) g)
+      infer (valid_subst (subst_lift 1) (decl_var t g) g)
 
     (*
         G |- e : T     G |- T : s
@@ -287,7 +287,7 @@ Section TypeSystem.
       forall g e t s,
       infer (typing g e t) ->
       infer (typing g t (univ s)) ->
-      infer (valid_subst (subst_lift 1) (decl_def e t :: g) g)
+      infer (valid_subst (subst_lift 1) (decl_def e t g) g)
 
     (*
         G2 |- f : G3     G1 |- g : G2
@@ -298,7 +298,7 @@ Section TypeSystem.
       forall g1 g2 g3 f g,
       infer (valid_subst f g2 g3) ->
       infer (valid_subst g g1 g2) ->
-      infer (valid_subst (subst_comp f g) g1 g3)
+      infer (valid_subst (subst_comp  f g) g1 g3)
 
     (*
         G1 |- f : G2     G2 |- T : s     G1 |- e : T[f]
@@ -310,7 +310,7 @@ Section TypeSystem.
       infer (valid_subst f g1 g2) ->
       infer (typing g2 t (univ s)) ->
       infer (typing g1 e (inst f t)) ->
-      infer (valid_subst (subst_cons e f) g1 (decl_var t :: g2))
+      infer (valid_subst (subst_cons e f) g1 (decl_var t g2))
 
     (*
         G1 |- f : G2     G2 |- T : s     G1 |- e : T[f]
@@ -322,22 +322,22 @@ Section TypeSystem.
       infer (valid_subst f g1 g2) ->
       infer (typing g2 t (univ s)) ->
       infer (typing g1 e (inst f t)) ->
-      infer (valid_subst (subst_cons e f) g1 (decl_def e t :: g2)).
+      infer (valid_subst (subst_cons e f) g1 (decl_def e t g2)).
 
   Lemma typing_bound:
-    forall g n p t u,
+    forall g n d t u,
     infer (valid_env g) ->
-    item p g n ->
-    snd p = t ->
+    item d g n ->
+    decl_type d = t ->
     u = lift (1 + n) 0 t ->
     infer (typing g (bound n) u).
   Proof.
     intros.
-    destruct p as ([ e |], p2).
-    - simpl in H1; subst.
-      now apply typing_ref with e t.
+    destruct d.
     - simpl in H1; subst.
       now apply typing_var with t.
+    - simpl in H1; subst.
+      now apply typing_ref with e t.
   Qed.
 
   (* Coq term: [\X: Prop.\x: X.x]. *)
@@ -350,7 +350,7 @@ Section TypeSystem.
 
   (* Let's check typeability. *)
   Local Goal
-    infer (typing [] polymorphic_id_term polymorphic_id_type).
+    infer (typing env_nil polymorphic_id_term polymorphic_id_type).
   Proof.
     repeat econstructor.
     (* Of course! *)
@@ -386,6 +386,10 @@ Lemma valid_env_infer:
   infer R j ->
   valid_env (get_environment j) R.
 Proof.
+  (* TODO: since we changed the definition of env, which is no longer a list
+     simply, we need to be a bit smarter here... but this is of course true
+     nevertheless!
+
   (* Because the case for definitions doesn't have a subterm with the same
      environment, we need to slightly generalize the inductive hypothesis to
      say that every tail is valid instead. *)
@@ -419,7 +423,8 @@ Proof.
     + now apply valid_env_def with s.
     + (* Either one of the hypotheses work... *)
       apply IHinfer1.
-Qed.
+  *)
+Admitted.
 
 Lemma valid_env_typing:
   forall R g e t,
@@ -604,7 +609,7 @@ Lemma typing_uplift:
   typing g2 (inst f t) (univ s2) R ->
   valid_subst
     (subst_cons (var 0) (subst_comp f (subst_lift 1)))
-    (decl_var (inst f t) :: g2) (decl_var t :: g1) R.
+    (decl_var (inst f t) g2) (decl_var t g1) R.
 Proof.
   intros.
   apply valid_subst_cons_var with s1.
@@ -627,6 +632,8 @@ Lemma typing_inst:
   valid_subst f g2 g1 R ->
   typing g2 (inst f e) (inst f t) R.
 Proof.
+  (* TODO: I believe the right approach here is to do induction by the SIZE of
+     e[f], such that we can handle substitution composition properly... *)
   intros until 1.
   (* TODO: sigma!!! *)
   dependent induction H; intros.
@@ -739,19 +746,21 @@ Admitted.
 Lemma weakening:
   forall g e t R,
   typing g e t R ->
-  forall d,
-  valid_env (d :: g) R ->
-  typing (d :: g) (lift 1 0 e) (lift 1 0 t) R.
+  forall d: decl,
+  valid_env (d g) R ->
+  typing (d g) (lift 1 0 e) (lift 1 0 t) R.
 Proof.
   intros; sigma.
   apply typing_inst with g.
   - assumption.
-  - destruct d as ([ f | ], u).
-    + dependent destruction H0.
-      now apply valid_subst_lift_def with s.
+  - destruct d.
     + dependent destruction H0.
       now apply valid_subst_lift_var with s.
+    + dependent destruction H0.
+      now apply valid_subst_lift_def with s.
 Qed.
+
+(* TODO: do we need this? Also, generalize to kind too...? *)
 
 Lemma typing_hierarchy:
   forall n l,

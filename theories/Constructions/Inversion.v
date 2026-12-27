@@ -12,7 +12,6 @@ Require Import Local.Constructions.Conversion.
 Require Import Local.Constructions.Cumulativity.
 Require Import Local.Constructions.TypeSystem.
 Require Import Local.Constructions.Confluence.
-(* Require Import Local.Constructions.Normalization. *)
 
 Section Inversion.
 
@@ -24,8 +23,8 @@ Section Inversion.
   Lemma typing_bound_inv:
     forall g n t,
     typing g (bound n) t R ->
-    exists2 x,
-    item x g n & R g (lift (1 + n) 0 (snd x)) t.
+    exists2 d,
+    item d g n & R g (lift (1 + n) 0 (decl_type d)) t.
   Proof.
     intros.
     dependent induction H.

@@ -144,7 +144,7 @@ Section Cumulativity.
       cumul g (type n) (type m)
     | cumul_pi:
       forall g t u1 u2,
-      cumul (decl_var t :: g) u1 u2 ->
+      cumul (decl_var t g) u1 u2 ->
       cumul g (pi t u1) (pi t u2)
     (* TODO: cumulativity for sigma, plus check coproducts. *).
 
@@ -153,7 +153,7 @@ Section Cumulativity.
   Lemma cumul_pi_inv:
     forall g t u1 u2,
     cumul g (pi t u1) (pi t u2) ->
-    cumul (decl_var t :: g) u1 u2.
+    cumul (decl_var t g) u1 u2.
   Proof.
     intros.
     admit.
