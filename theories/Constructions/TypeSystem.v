@@ -444,6 +444,32 @@ Section TypeSystem.
     now vm_compute.
   Qed.
 
+  Example bool_necessary_term: term :=
+    abstraction boolean
+      (bool_if
+        (bound 0)
+        (thunk boolean)
+        (delay bool_tt)
+        (delay bool_ff)).
+
+  Example bool_necessary_type: term :=
+    pi boolean (thunk boolean).
+
+  Example bool_necessary_is_well_typed:
+    infer (typing env_nil bool_necessary_term bool_necessary_type).
+  Proof.
+    unfold bool_necessary_term, bool_necessary_type.
+    apply typing_abs.
+    change (thunk boolean) with (subst (bound 0) 0 (thunk boolean)).
+    eapply typing_if.
+    - repeat econstructor.
+    - repeat econstructor.
+    - vm_compute.
+      repeat econstructor.
+    - vm_compute.
+      repeat econstructor.
+  Qed.
+
 End TypeSystem.
 
 Definition lift_judgement (j: typing_judgement): typing_equivalence -> Prop :=
