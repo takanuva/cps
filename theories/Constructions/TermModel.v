@@ -203,9 +203,12 @@ Proof.
       dependent destruction H.
       * now apply valid_subst_lift_var with s.
       * now apply valid_subst_lift_def with s.
-  - exfalso.
-    inversion H.
-Qed.
+  - cbn.
+    (* Ok, this seems NOT true. We have to check how to deal with typed
+       substitutions in the presence of lock. Check this later on the paper
+       "Implementing a Modal Dependent Type Theory". *)
+    admit.
+Admitted.
 
 Lemma terminal_subst_is_unique:
   forall g s,

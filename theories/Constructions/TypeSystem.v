@@ -196,6 +196,36 @@ Section TypeSystem.
       infer (typing g (bool_if e t f1 f2) (subst e 0 t))
 
     (*
+        G; . |- t : s
+      -----------------
+         G |- []t : s
+    *)
+    | typing_thunk:
+      forall g t s,
+      infer (typing (env_lock g) t (univ s)) ->
+      infer (typing g (thunk t) (univ s))
+
+    (*
+          G; . |- e : t
+      ----------------------
+        G |- delay e : []t
+    *)
+    | typing_delay:
+      forall g e t,
+      infer (typing (env_lock g) e t) ->
+      infer (typing g (delay e) (thunk t))
+
+    (*
+          G' |- e : []t
+      --------------------
+        G |- force e : t
+    *)
+    | typing_force:
+      forall g e t,
+      infer (typing (env_unlock g) e (thunk t)) ->
+      infer (typing g (force e) t)
+
+    (*
         G |- e : T     G |- U : s     G |- T <= U
       ---------------------------------------------
                         G |- e : U
@@ -236,6 +266,16 @@ Section TypeSystem.
       infer (typing g e t) ->
       infer (typing g t (univ s)) ->
       infer (valid_env (decl_def e t g))
+
+    (*
+         |- G
+      -----------
+        |- G; .
+    *)
+    | valid_env_lock:
+      forall g,
+      infer (valid_env g) ->
+      infer (valid_env (env_lock g))
 
     (*
            |- G
@@ -472,6 +512,12 @@ Proof.
   - now apply typing_false.
   (* Case: if. *)
   - now apply typing_if with s.
+  (* Case: thunk. *)
+  - now apply typing_thunk.
+  (* Case: delay. *)
+  - now apply typing_delay.
+  (* Case: force. *)
+  - now apply typing_force.
   (* Case: conv. *)
   - (* The only difference in the structure is on the (CONV) rule, which will
        require us to show that [t] and [u] are still convertible under the new
@@ -486,6 +532,8 @@ Proof.
   - now apply valid_env_var with s.
   (* Case: env def. *)
   - now apply valid_env_def with s.
+  (* Case: env lock. *)
+  - now apply valid_env_lock.
   (* Case: id substitution. *)
   - now apply valid_subst_ids.
   (* Case: lift substitution (with var). *)
@@ -640,5 +688,6 @@ Lemma typing_hierarchy:
   typing g t (type n) std ->
   typing g t (type l) std.
 Proof.
+  (* TODO: fix cumulativity relation! *)
   admit.
 Admitted.

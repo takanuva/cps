@@ -192,6 +192,12 @@ Proof.
   - admit.
   (* Case: if. *)
   - admit.
+  (* Case: thunk. *)
+  - admit.
+  (* Case: delay. *)
+  - admit.
+  (* Case: force. *)
+  - admit.
   (* Case: conv. *)
   - admit.
   (* Case: empty env. *)
@@ -234,6 +240,10 @@ Proof.
       apply weakening.
       * assumption.
       * now apply valid_env_def with s.
+  (* Case: env lock. *)
+  - intros d n ?.
+    exfalso.
+    inversion H0.
   (* Case: id substitution. *)
   - trivial.
   (* Case: lift substitution. *)
