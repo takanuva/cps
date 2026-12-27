@@ -49,7 +49,34 @@ Inductive is4_embed_env: IS4.env -> env -> Prop :=
 Inductive is4_embed_term: IS4.term -> term -> Prop :=
   | is4_embed_term_bound:
     forall n,
-    is4_embed_term (IS4.bound n) (bound n).
+    is4_embed_term (IS4.bound n) (bound n)
+  | is4_embed_term_abs:
+    forall t u e f,
+    is4_embed_type t u ->
+    is4_embed_term e f ->
+    is4_embed_term (IS4.abstraction t e) (abstraction u f)
+  | is4_embed_term_app:
+    forall e1 e2 f1 f2,
+    is4_embed_term e1 f1 ->
+    is4_embed_term e2 f2 ->
+    is4_embed_term (IS4.application e1 e2) (application f1 f2).
+
+Lemma is4_embed_type_is_total:
+  forall t,
+  exists u,
+  is4_embed_type t u.
+Proof.
+  induction t.
+  - exists boolean.
+    constructor.
+  - destruct IHt1 as (u1, ?H).
+    destruct IHt2 as (u2, ?H).
+    eexists (pi u1 u2).
+    now constructor.
+  - destruct IHt as (u, ?H).
+    exists (thunk u).
+    now constructor.
+Qed.
 
 Lemma is4_types_are_valid:
   forall t e,
@@ -159,8 +186,32 @@ Proof.
     + reflexivity.
     + sigma.
       now apply is4_type_stable_under_substitution with t.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-Admitted.
+  - dependent destruction H1.
+    dependent destruction H3.
+    assert (u = u1).
+    + now apply is4_embed_type_is_a_function with t.
+    + subst.
+      constructor.
+      apply IHtyping.
+      * now constructor.
+      * assumption.
+      * assumption.
+  - dependent destruction H2.
+    destruct is4_embed_type_is_total with (IS4.arrow t s) as (y, ?H).
+    dependent destruction H2.
+    econstructor.
+    + apply IHtyping1.
+      * assumption.
+      * assumption.
+      * constructor; eauto.
+    + apply IHtyping2.
+      * assumption.
+      * assumption.
+      * assumption.
+    + assert (u = u2); subst.
+      * now apply is4_embed_type_is_a_function with s.
+      * sigma.
+        now apply is4_type_stable_under_substitution with s.
+  - inversion H2.
+  - inversion H1.
+Qed.
