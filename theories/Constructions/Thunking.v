@@ -59,7 +59,11 @@ Inductive is4_embed_term: IS4.term -> term -> Prop :=
     forall e1 e2 f1 f2,
     is4_embed_term e1 f1 ->
     is4_embed_term e2 f2 ->
-    is4_embed_term (IS4.application e1 e2) (application f1 f2).
+    is4_embed_term (IS4.application e1 e2) (application f1 f2)
+  | is4_embed_term_epsilon:
+    forall e f,
+    is4_embed_term e f ->
+    is4_embed_term (IS4.epsilon e) (force f).
 
 Lemma is4_embed_type_is_total:
   forall t,
@@ -107,6 +111,16 @@ Proof.
   - constructor.
   - econstructor.
     now apply is4_types_are_valid with t.
+Qed.
+
+Lemma is4_env_embed_unlock:
+  forall g d,
+  is4_embed_env g d ->
+  is4_embed_env g (env_unlock d).
+Proof.
+  induction 1; simpl.
+  - constructor.
+  - now constructor.
 Qed.
 
 Lemma is4_embed_type_is_a_function:
@@ -213,5 +227,10 @@ Proof.
       * sigma.
         now apply is4_type_stable_under_substitution with s.
   - inversion H2.
-  - inversion H1.
+  - dependent destruction H1.
+    constructor.
+    apply IHtyping.
+    + now apply is4_env_embed_unlock.
+    + assumption.
+    + now constructor.
 Qed.
