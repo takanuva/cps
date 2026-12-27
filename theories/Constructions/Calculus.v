@@ -14,6 +14,7 @@ Require Import Local.Substitution.
    TODO: fix and improve comments/docs on this! *)
 
 Variant sort: Set :=
+  (* TODO: prop! *)
   | iset
   | type (n: nat)
   | kind (n: nat).

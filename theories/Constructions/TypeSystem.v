@@ -11,6 +11,7 @@ Require Import Local.AbstractRewriting.
 Require Import Local.Constructions.Calculus.
 Require Import Local.Constructions.Conversion.
 Require Import Local.Constructions.Cumulativity.
+Require Import Local.Constructions.SortSystem.
 
 Import ListNotations.
 

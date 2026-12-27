@@ -28,6 +28,8 @@ Section CTS.
   Local Notation R := cts_rule.
   Local Notation C := cts_cumul.
 
+  (* TODO: are we using this...? *)
+
   Structure subsystem (X: CTS) (Y: CTS): Prop := {
     subsystem_ax:
       forall s1 s2,
@@ -39,6 +41,8 @@ Section CTS.
       forall s1 s2,
       C X s1 s2 -> C Y s1 s2
   }.
+
+  (* TODO: do we need this closure...? *)
 
   Definition cumul_closure (X: CTS): CTS := {|
     A s1 s2 :=
