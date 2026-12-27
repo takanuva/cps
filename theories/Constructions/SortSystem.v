@@ -3,6 +3,7 @@
 (******************************************************************************)
 
 Require Import Lia.
+Require Import Arith.
 Require Import Equality.
 Require Import Relations.
 Require Import Local.Prelude.
@@ -96,19 +97,18 @@ Proof.
 Qed.
 
 Inductive rt_spec_cumul: sort -> sort -> Prop :=
-  | rt_spec_cumul_refl:
-    forall s,
-    rt_spec_cumul s s
+  | rt_spec_cumul_base:
+    rt_spec_cumul iset iset
   | rt_spec_cumul_iset:
     forall n,
     rt_spec_cumul iset (type n)
   | rt_spec_cumul_type:
     forall n m,
-    n < m ->
+    n <= m ->
     rt_spec_cumul (type n) (type m)
   | rt_spec_cumul_kind:
     forall n m,
-    n < m ->
+    n <= m ->
     rt_spec_cumul (kind n) (kind m).
 
 Global Hint Constructors rt_spec_cumul: cps.
@@ -123,16 +123,11 @@ Proof.
   induction 1; intros.
   - assumption.
   - dependent destruction H.
-    + constructor.
-    + constructor.
+    constructor.
   - dependent destruction H0.
-    + now constructor.
-    + constructor.
-      lia.
+    constructor; lia.
   - dependent destruction H0.
-    + now constructor.
-    + constructor.
-      lia.
+    constructor; lia.
 Qed.
 
 Global Hint Resolve rt_spec_cumul_trans: cps.
@@ -146,7 +141,7 @@ Proof.
     destruct H.
     + induction H; eauto with cps.
       destruct H; auto with cps.
-    + constructor.
+    + destruct s1; auto with cps.
   - destruct H.
     + apply rt_refl.
     + induction n.
@@ -164,8 +159,31 @@ Lemma spec_cumul_rule:
   rt(spec_cumul) (sort_of_product r1 r2) (sort_of_product s1 s2).
 Proof.
   intros.
-  admit.
-Admitted.
+  apply rt_spec_cumul_characterization in H.
+  apply rt_spec_cumul_characterization in H0.
+  apply rt_spec_cumul_characterization.
+  dependent destruction H.
+  - dependent destruction H0; simpl.
+    + constructor.
+    + constructor.
+    + now constructor.
+    + now constructor.
+  - dependent destruction H0; simpl.
+    + constructor.
+    + constructor.
+    + constructor; lia.
+    + constructor; lia.
+  - dependent destruction H0; simpl.
+    + constructor.
+    + constructor.
+    + constructor; lia.
+    + constructor; lia.
+  - dependent destruction H0; simpl.
+    + constructor.
+    + constructor.
+    + constructor; lia.
+    + constructor; lia.
+Qed.
 
 Lemma spec_has_local_minimum:
   local_minimum sort spec.
