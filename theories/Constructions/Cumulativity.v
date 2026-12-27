@@ -16,7 +16,7 @@ Import ListNotations.
 
 Section CTS.
 
-  Variable S: Set.
+  Context {S: Set}.
 
   Structure CTS: Type := {
     cts_ax: S -> S -> Prop;
@@ -102,6 +102,8 @@ Section CTS.
   }.
 
 End CTS.
+
+Global Arguments CTS S: clear implicits.
 
 (* -------------------------------------------------------------------------- *)
 

@@ -227,7 +227,7 @@ Proof.
 Qed.
 
 Lemma spec_has_local_minimum:
-  local_minimum sort spec.
+  local_minimum spec.
 Proof.
   split; simpl; intros.
   - dependent destruction H.

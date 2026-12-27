@@ -424,9 +424,10 @@ Admitted.
 Qed. *)
 
 Next Obligation of term_model.
-  exists (type (1 + n)).
-  apply typing_type.
-  apply welltyped_env_is_valid.
+  exists (kind (1 + n)).
+  apply typing_axiom.
+  - apply welltyped_env_is_valid.
+  - constructor.
 Qed.
 
 Next Obligation of term_model.

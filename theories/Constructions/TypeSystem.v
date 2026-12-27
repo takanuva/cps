@@ -26,24 +26,15 @@ Section TypeSystem.
 
   Inductive infer: typing_judgement -> Prop :=
     (*
-               |- G
-      ----------------------
-        G |- ISet : Type 0
+        |- G     (s1, s2) in A
+      --------------------------
+             G |- s1 : s2
     *)
-    | typing_iset:
-      forall g,
+    | typing_axiom:
+      forall g s1 s2,
       infer (valid_env g) ->
-      infer (typing g iset (type 0))
-
-    (*
-                   |- G
-      ------------------------------
-        G |- Type n : Type (1 + n)
-    *)
-    | typing_type:
-      forall g n,
-      infer (valid_env g) ->
-      infer (typing g (type n) (type (1 + n)))
+      cts_ax spec s1 s2 ->
+      infer (typing g (univ s1) (univ s2))
 
     (*
         |- G     (x: T) in G
@@ -70,26 +61,16 @@ Section TypeSystem.
       infer (typing g (bound n) u)
 
     (*
-        G |- T : s     G, x: T |- U : s
-      -----------------------------------
-              G |- Pi x: T.U : s
+        G |- T : s1     G, x: T |- U : s2     (s1, s2, s3) in R
+      -----------------------------------------------------------
+                          G |- Pi x: T.U : s3
     *)
     | typing_pi:
-      forall g t u s,
-      infer (typing g t (univ s)) ->
-      infer (typing (decl_var t g) u (univ s)) ->
-      infer (typing g (pi t u) (univ s))
-
-    (*
-        G |- T : s     G, x: T |- U : ISet
-      --------------------------------------
-              G |- Pi x: T.U : ISet
-    *)
-    | typing_forall:
-      forall g t u s,
-      infer (typing g t (univ s)) ->
-      infer (typing (decl_var t g) u iset) ->
-      infer (typing g (pi t u) iset)
+      forall g t u s1 s2 s3,
+      infer (typing g t (univ s1)) ->
+      infer (typing (decl_var t g) u (univ s2)) ->
+      cts_rule spec s1 s2 s3 ->
+      infer (typing g (pi t u) (univ s3))
 
     (*
             G, x: T |- e : U
@@ -126,15 +107,15 @@ Section TypeSystem.
       infer (typing g (definition e t f) v)
 
     (*
-        G |- T : s     G, x: T |- U : s
-      -----------------------------------
-             G |- Sigma x: T.U : s
+        G |- T : s1     G, x: T |- U : s2
+      -------------------------------------
+          G |- Sigma x: T.U : s1 \/ s2
     *)
     | typing_sigma:
-      forall g t u s,
-      infer (typing g t (univ s)) ->
-      infer (typing (decl_var t g) u (univ s)) ->
-      infer (typing g (sigma t u) (univ s))
+      forall g t u s1 s2,
+      infer (typing g t (univ s1)) ->
+      infer (typing (decl_var t g) u (univ s2)) ->
+      infer (typing g (sigma t u) (univ (sort_max s1 s2)))
 
     (*
                G |- e : T     G |- f : U[e/x]
@@ -215,9 +196,9 @@ Section TypeSystem.
       infer (typing g (bool_if e t f1 f2) (subst e 0 t))
 
     (*
-        G |- e : T     G |- U : s     G |- T R U
-      --------------------------------------------
-                       G |- e : U
+        G |- e : T     G |- U : s     G |- T <= U
+      ---------------------------------------------
+                        G |- e : U
     *)
     | typing_conv:
       forall g e t u s,
@@ -461,18 +442,14 @@ Lemma infer_subset:
 Proof.
   (* We simply reconstruct the proof tree, judgement by judgement. *)
   induction 2.
-  (* Case: iset. *)
-  - now apply typing_iset.
-  (* Case: type. *)
-  - now apply typing_type.
+  (* Case: axiom. *)
+  - now apply typing_axiom.
   (* Case: var. *)
   - now apply typing_var with t.
   (* Case: ref. *)
   - now apply typing_ref with e t.
-  (* Case: pi_type. *)
-  - now apply typing_pi.
-  (* Case: pi_iset. *)
-  - now apply typing_forall with s.
+  (* Case: pi. *)
+  - now apply typing_pi with s1 s2.
   (* Case: abstraction. *)
   - now apply typing_abs.
   (* Case: application. *)
@@ -632,115 +609,7 @@ Lemma typing_inst:
   valid_subst f g2 g1 R ->
   typing g2 (inst f e) (inst f t) R.
 Proof.
-  (* TODO: I believe the right approach here is to do induction by the SIZE of
-     e[f], such that we can handle substitution composition properly... *)
-  intros until 1.
-  (* TODO: sigma!!! *)
-  dependent induction H; intros.
-  - admit.
-  - admit.
-  - clear IHinfer.
-    rename t0 into t.
-    generalize dependent n.
-    generalize dependent t.
-    clear H.
-    dependent induction H1; intros.
-    + clear IHinfer.
-      sigma.
-      apply typing_var with t.
-      * assumption.
-      * assumption.
-      * now sigma.
-    + clear IHinfer.
-      change (bound n) with (var n).
-      rename t0 into u; sigma.
-      apply typing_var with u.
-      * apply valid_env_var with s.
-        assumption.
-      * now constructor.
-      * now sigma.
-    + admit.
-    + specialize (IHinfer1 _ _ _ eq_refl).
-      specialize (IHinfer2 _ _ _ eq_refl).
-      change (bound n) with (var n).
-      rename f0 into f; sigma.
-      (* Oh no... *)
-      replace (inst (subst_comp f g) (var n)) with
-        (inst g (inst f (var n))) by now sigma.
-      specialize (IHinfer1 _ _ H0).
-      (* Would having the inductive principle here help...? *)
-      admit.
-    + clear IHinfer2 IHinfer3.
-      specialize (IHinfer1 _ _ _ eq_refl).
-      destruct n.
-      * change (bound 0) with (var 0).
-        dependent destruction H0.
-        now sigma.
-      * change (bound (S n)) with (var (S n)).
-        rename f0 into f, t0 into u.
-        (* TODO: "by now sigma" fails in Coq 8.16! Why, tho? *)
-        replace (inst (subst_cons e f) (lift (1 + S n) 0 u)) with
-          (inst f (lift (S n) 0 u)) by admit.
-        replace (inst (subst_cons e f) (var (S n))) with
-          (inst f (var n)) by admit.
-        apply IHinfer1.
-        now dependent destruction H0.
-    + (* Same as above, basically! *)
-      clear IHinfer2 IHinfer3.
-      specialize (IHinfer1 _ _ _ eq_refl).
-      destruct n.
-      * change (bound 0) with (var 0).
-        dependent destruction H0.
-      * change (bound (S n)) with (var (S n)).
-        rename f0 into f, t0 into u.
-        (* TODO: "by now sigma" fails in Coq 8.16! Why, tho? *)
-        replace (inst (subst_cons e f) (lift (1 + S n) 0 u)) with
-          (inst f (lift (S n) 0 u)) by admit.
-        replace (inst (subst_cons e f) (var (S n))) with
-          (inst f (var n)) by admit.
-        apply IHinfer1.
-        now dependent destruction H0.
-  - admit.
-  - rename t0 into t.
-    specialize (IHinfer1 _ _ _ eq_refl).
-    specialize (IHinfer2 _ _ _ eq_refl).
-    change (inst f (pi t u)) with (pi (f 0 t) (f 1 u)).
-    rewrite inst_univ_simpl.
-    apply typing_pi.
-    + sigma.
-      change (univ s) with (inst f (univ s)).
-      now apply IHinfer1.
-    + sigma.
-      (* This is an equality, sure. *)
-      replace (inst (subst_upn 1 f) u) with
-        (inst (subst_cons (var 0) (subst_comp f (subst_lift 1))) u) by admit.
-      apply IHinfer2.
-      apply typing_uplift with s s.
-      * assumption.
-      * assumption.
-      * change (univ s) with (inst f (univ s)).
-        now apply IHinfer1.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - admit.
-  - rename t0 into t, t into u.
-    specialize (IHinfer1 _ _ _ eq_refl).
-    specialize (IHinfer2 _ _ _ eq_refl).
-    apply typing_conv with (inst f t) s.
-    + now apply IHinfer1.
-    + change (univ s) with (inst f (univ s)).
-      now apply IHinfer2.
-    + (* Cumulativity is stable under substitution! *)
-      admit.
+  admit.
 Admitted.
 
 Lemma weakening:
@@ -771,9 +640,5 @@ Lemma typing_hierarchy:
   typing g t (type n) std ->
   typing g t (type l) std.
 Proof.
-  intros.
-  apply typing_conv with (type n) (type (1 + l)).
-  - assumption.
-  - now constructor.
-  - now apply cumul_type.
-Qed.
+  admit.
+Admitted.

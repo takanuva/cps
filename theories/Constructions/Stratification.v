@@ -65,10 +65,10 @@ Lemma type_scheme_sort:
 Proof.
   intros.
   destruct s.
-  - apply type_scheme_mk with (type 0).
+  - apply type_scheme_mk with (kind 0).
     + now repeat constructor.
     + constructor.
-  - apply type_scheme_mk with (type (1 + n)).
+  - apply type_scheme_mk with (kind (1 + n)).
     + now repeat constructor.
     + constructor.
   - admit.
@@ -141,16 +141,8 @@ Theorem sorting:
   end.
 Proof.
   induction 1; intros.
-  (* Case: iset. *)
-  - split; auto.
-    exists (type 1).
-    + now constructor.
-    + constructor.
-  (* Case: type. *)
-  - split; auto.
-    exists (type (2 + n)).
-    + now constructor.
-    + constructor.
+  (* Case: axiom. *)
+  - admit.
   (* Case: var. *)
   - subst; split; auto.
     destruct IHinfer with (decl_var t) n as (s, ?).
@@ -165,9 +157,7 @@ Proof.
     + econstructor.
       * eassumption.
       * constructor.
-  (* Case: pi_type. *)
-  - assumption.
-  (* Case: pi_iset. *)
+  (* Case: pi. *)
   - destruct IHinfer1.
     destruct IHinfer2.
     split; auto.

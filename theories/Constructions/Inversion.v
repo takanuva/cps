@@ -52,56 +52,7 @@ Section Inversion.
     exists s,
     typing g t (univ s) R.
   Proof.
-    intros.
-    dependent induction H.
-    - exists (type 1).
-      now constructor.
-    - exists (type (2 + n)).
-      now constructor.
-    - clear IHinfer.
-      admit.
-    - clear IHinfer.
-      admit.
-    - apply valid_env_typing in H.
-      clear - H.
-      destruct s.
-      + exists (type 0).
-        now constructor.
-      + exists (type (1 + n)).
-        now constructor.
-      + admit.
-    - apply valid_env_typing in H.
-      clear - H.
-      exists (type 0).
-      now constructor.
-    - specialize (IHinfer R_refl R_trans _ _ _ eq_refl) as (s, ?H).
-      (* Given an arbitrary R, we do not know if we have cumulativity, so we do
-         not know if this product is typeable... oh... *)
-      admit.
-    - admit.
-    - admit.
-    - apply valid_env_typing in H.
-      clear - H.
-      destruct s.
-      + exists (type 0).
-        now constructor.
-      + exists (type (1 + n)).
-        now constructor.
-      + admit.
-    - admit.
-    - admit.
-    - admit.
-    - clear - H.
-      exists (type 0).
-      now constructor.
-    - clear - H.
-      exists iset.
-      now constructor.
-    - clear - H.
-      exists iset.
-      now constructor.
-    - admit.
-    - now exists s.
+    admit.
   Admitted.
 
 End Inversion.

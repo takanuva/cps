@@ -221,9 +221,10 @@ Lemma bottom_typeable:
 Proof.
   intros.
   unfold bottom.
-  apply typing_forall with (type 0).
+  apply typing_pi with (kind 0) iset.
   - repeat constructor.
   - repeat econstructor.
+  - constructor.
 Qed.
 
 (* For this one, we'll follow the proof given by Coquand and Gallier in "A Proof
