@@ -2,20 +2,123 @@
 (*   Copyright (c) 2019--2026 - Paulo Torrens <paulotorrens AT gnu DOT org>   *)
 (******************************************************************************)
 
+Require Import Lia.
+Require Import Equality.
+Require Import Relations.
 Require Import Local.Prelude.
+Require Import Local.AbstractRewriting.
 Require Import Local.Constructions.Calculus.
 Require Import Local.Constructions.Cumulativity.
 
-(*
-Definition sort_of_product (s1: sort) (s2: sort) :=
-  (* Impredicativity... *)
-  if s2 (* is iset *) then
+Definition axiom (s: sort): sort :=
+  match s with
+  | iset => kind 0
+  | type n => kind (1 + n)
+  | kind n => kind (1 + n)
+  end.
+
+Definition sort_of_product (s1: sort) (s2: sort): sort :=
+  match s1, s2 with
+  | _, iset =>
     iset
-  else
-    (* Otherwise, largest universe. *)
-    match s1, s2 with
-    | iset, _ => s2
-    | _, iset => s1
-    | type n, type m => type (max n m)
-    end.
-*)
+  | iset, _ =>
+    s2
+  | type n, type m =>
+    type (max n m)
+  | type n, kind m =>
+    kind (max n m)
+  | kind n, type m =>
+    type (max n m)
+  | kind n, kind m =>
+    kind (max n m)
+  end.
+
+Definition sort_max (s1: sort) (s2: sort): sort :=
+  match s1, s2 with
+  | iset, iset =>
+    iset
+  | iset, type n =>
+    type n
+  | iset, kind n =>
+    type n
+  | type n, iset =>
+    type n
+  | kind n, iset =>
+    type n
+  | type n, type m =>
+    type (max n m)
+  | kind n, type m =>
+    type (max n m)
+  | type n, kind m =>
+    type (max n m)
+  | kind n, kind m =>
+    kind (max n m)
+  end.
+
+Inductive spec_ax (s: sort): sort -> Prop :=
+  | spec_ax_intro:
+    spec_ax s (axiom s).
+
+Inductive spec_rule (s1: sort) (s2: sort): sort -> Prop :=
+  | spec_rule_intro:
+    spec_rule s1 s2 (sort_of_product s1 s2).
+
+Inductive spec_cumul: sort -> sort -> Prop :=
+  | spec_cumul_iset:
+    spec_cumul iset (type 0)
+  | spec_cumul_type:
+    forall n,
+    spec_cumul (type n) (type (1 + n))
+  | spec_cumul_kind:
+    forall n,
+    spec_cumul (kind n) (kind (1 + n))
+  (* | spec_cumul_join:
+    forall n,
+    spec_cumul (kind n) (type n) *).
+
+Definition spec: CTS sort := {|
+  cts_ax := spec_ax;
+  cts_rule := spec_rule;
+  cts_cumul := spec_cumul
+|}.
+
+Global Hint Constructors spec_cumul: cps.
+
+Lemma spec_cumul_axiom:
+  forall s1 s2,
+  rt(spec_cumul) s1 s2 ->
+  rt(spec_cumul) (axiom s1) (axiom s2).
+Proof.
+  induction 1.
+  - destruct H; eauto with cps.
+  - auto with cps.
+  - eauto with cps.
+Qed.
+
+Lemma spec_cumul_rule:
+  forall r1 s1,
+  rt(spec_cumul) r1 s1 ->
+  forall r2 s2,
+  rt(spec_cumul) r2 s2 ->
+  rt(spec_cumul) (sort_of_product r1 r2) (sort_of_product s1 s2).
+Proof.
+  admit.
+Admitted.
+
+Lemma spec_has_local_minimum:
+  local_minimum sort spec.
+Proof.
+  split; simpl; intros.
+  - dependent destruction H.
+    dependent destruction H0.
+    exists (axiom r1); constructor.
+    + constructor.
+    + now apply spec_cumul_axiom.
+    + now apply spec_cumul_axiom.
+  - dependent destruction H.
+    dependent destruction H0.
+    exists (sort_of_product r1 r2); constructor.
+    + constructor.
+    + now apply spec_cumul_rule.
+    + now apply spec_cumul_rule.
+Qed.
