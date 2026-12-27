@@ -11,7 +11,7 @@ Require Import Local.AbstractRewriting.
 Require Import Local.Constructions.Calculus.
 Require Import Local.Constructions.Cumulativity.
 
-Definition axiom (s: sort): sort :=
+Definition sort_axiom (s: sort): sort :=
   match s with
   | iset => kind 0
   | type n => kind (1 + n)
@@ -58,7 +58,7 @@ Definition sort_max (s1: sort) (s2: sort): sort :=
 
 Inductive spec_ax (s: sort): sort -> Prop :=
   | spec_ax_intro:
-    spec_ax s (axiom s).
+    spec_ax s (sort_axiom s).
 
 Inductive spec_rule (s1: sort) (s2: sort): sort -> Prop :=
   | spec_rule_intro:
@@ -181,10 +181,10 @@ Proof.
     + induction H; eauto with cps.
 Qed.
 
-Lemma spec_cumul_axiom:
+Lemma spec_cumul_sort_axiom:
   forall s1 s2,
   rt(spec_cumul) s1 s2 ->
-  rt(spec_cumul) (axiom s1) (axiom s2).
+  rt(spec_cumul) (sort_axiom s1) (sort_axiom s2).
 Proof.
   induction 1.
   - destruct H; eauto with cps.
@@ -232,10 +232,10 @@ Proof.
   split; simpl; intros.
   - dependent destruction H.
     dependent destruction H0.
-    exists (axiom r1); constructor.
+    exists (sort_axiom r1); constructor.
     + constructor.
-    + now apply spec_cumul_axiom.
-    + now apply spec_cumul_axiom.
+    + now apply spec_cumul_sort_axiom.
+    + now apply spec_cumul_sort_axiom.
   - dependent destruction H.
     dependent destruction H0.
     exists (sort_of_product r1 r2); constructor.
