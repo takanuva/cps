@@ -95,6 +95,67 @@ Proof.
   - eauto with cps.
 Qed.
 
+Inductive rt_spec_cumul: sort -> sort -> Prop :=
+  | rt_spec_cumul_refl:
+    forall s,
+    rt_spec_cumul s s
+  | rt_spec_cumul_iset:
+    forall n,
+    rt_spec_cumul iset (type n)
+  | rt_spec_cumul_type:
+    forall n m,
+    n < m ->
+    rt_spec_cumul (type n) (type m)
+  | rt_spec_cumul_kind:
+    forall n m,
+    n < m ->
+    rt_spec_cumul (kind n) (kind m).
+
+Global Hint Constructors rt_spec_cumul: cps.
+
+Lemma rt_spec_cumul_trans:
+  forall s1 s2,
+  rt_spec_cumul s1 s2 ->
+  forall s3,
+  rt_spec_cumul s2 s3 ->
+  rt_spec_cumul s1 s3.
+Proof.
+  induction 1; intros.
+  - assumption.
+  - dependent destruction H.
+    + constructor.
+    + constructor.
+  - dependent destruction H0.
+    + now constructor.
+    + constructor.
+      lia.
+  - dependent destruction H0.
+    + now constructor.
+    + constructor.
+      lia.
+Qed.
+
+Global Hint Resolve rt_spec_cumul_trans: cps.
+
+Lemma rt_spec_cumul_characterization:
+  forall s1 s2,
+  rt(spec_cumul) s1 s2 <-> rt_spec_cumul s1 s2.
+Proof.
+  split; intros.
+  - apply rt_characterization in H.
+    destruct H.
+    + induction H; eauto with cps.
+      destruct H; auto with cps.
+    + constructor.
+  - destruct H.
+    + apply rt_refl.
+    + induction n.
+      * eauto with cps.
+      * eauto with cps.
+    + induction H; eauto with cps.
+    + induction H; eauto with cps.
+Qed.
+
 Lemma spec_cumul_rule:
   forall r1 s1,
   rt(spec_cumul) r1 s1 ->
@@ -102,6 +163,7 @@ Lemma spec_cumul_rule:
   rt(spec_cumul) r2 s2 ->
   rt(spec_cumul) (sort_of_product r1 r2) (sort_of_product s1 s2).
 Proof.
+  intros.
   admit.
 Admitted.
 
