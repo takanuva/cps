@@ -311,7 +311,18 @@ Proof.
         --- now apply is4_corresponding_env_app_right with e1.
       * sigma.
         now apply is4_type_stable_under_substitution with s.
-  - admit.
+  - dependent destruction H1.
+    dependent destruction H0.
+    apply IS4.box_subst_typing in H2.
+    constructor.
+    eapply IHis4_embed_term.
+    + eassumption.
+    + sigma.
+      apply IS4.typing_inst with (d ++ g).
+      * admit.
+      * eassumption.
+    + now constructor.
+    + admit.
   - dependent destruction H1.
     constructor.
     eapply IHis4_embed_term.
