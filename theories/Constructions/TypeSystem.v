@@ -539,6 +539,30 @@ Proof.
   assumption.
 Qed.
 
+Lemma item_env_unlock:
+  forall d (g: env) n,
+  item d g n ->
+  item d (env_unlock g) n.
+Proof.
+  induction g; simpl; intros.
+  - exfalso.
+    inversion H.
+  - dependent destruction H.
+    + constructor.
+    + constructor.
+      now apply IHg.
+  - exfalso.
+    inversion H.
+Qed.
+
+Lemma valid_env_unlock:
+  forall R d,
+  valid_env d R ->
+  valid_env (env_unlock d) R.
+Proof.
+  admit.
+Admitted.
+
 Lemma cumul_subset:
   forall R S,
   (forall g, inclusion (R g) (S g)) ->

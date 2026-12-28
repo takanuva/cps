@@ -26,6 +26,62 @@ Import ListNotations.
    simplification through reduction.
 *)
 
+
+(* TODO: might wanna move this lemma, I think. *)
+
+Lemma forall2_pointwise:
+  forall T U,
+  forall P: T -> U -> Prop,
+  forall ts us,
+  length ts = length us ->
+  (forall n t u,
+   item t ts n ->
+   item u us n ->
+   P t u) ->
+  Forall2 P ts us.
+Proof.
+  induction ts; intros.
+  - destruct us.
+    + constructor.
+    + exfalso.
+      inversion H.
+  - destruct us.
+    + exfalso.
+      inversion H.
+    + constructor.
+      * apply H0 with 0.
+        --- constructor.
+        --- constructor.
+      * apply IHts; intros.
+        --- simpl in H.
+            now inversion H.
+        --- apply H0 with (S n).
+            +++ now constructor 2.
+            +++ now constructor 2.
+Qed.
+
+(* TODO: this one too!!! Also, rename, please? *)
+
+Lemma forall2_into_pointwise:
+  forall T U,
+  forall P: T -> U -> Prop,
+  forall ts us,
+  Forall2 P ts us ->
+  forall n t u,
+  item t ts n ->
+  item u us n ->
+  P t u.
+Proof.
+  induction 1; simpl; intros.
+  - exfalso.
+    inversion H.
+  - dependent destruction H1.
+    + dependent destruction H2.
+      assumption.
+    + dependent destruction H2.
+      now apply IHForall2 with n.
+Qed.
+
 Module IS4.
 
   Inductive type: Set :=
@@ -311,6 +367,32 @@ Module IS4.
       Forall value vs ->
       value (cobind vs f).
 
+  Inductive not_free: nat -> term -> Prop :=
+    | not_free_bound:
+      forall n m,
+      n <> m -> not_free n m
+    | not_free_abstraction:
+      forall t b n,
+      not_free (S n) b ->
+      not_free n (abstraction t b)
+    | not_free_application:
+      forall f x n,
+      not_free n f ->
+      not_free n x ->
+      not_free n (application f x)
+    | not_free_cobind:
+      forall es f n,
+      Forall (not_free n) es ->
+      not_free (length es + n) f ->
+      not_free n (cobind es f)
+    | not_free_epsilon:
+      forall e n,
+      not_free n e ->
+      not_free n (epsilon e).
+
+  Definition free (n: nat) (e: term): Prop :=
+    ~not_free n e.
+
   Inductive step: term -> term -> Prop :=
     | step_beta:
       forall t e v,
@@ -453,6 +535,42 @@ Module IS4.
       + eassumption.
   Qed.
 
+  Lemma box_subst_typing:
+    forall es g g',
+    Forall2 (fun t f => typing g f t /\ boxed t) g' es ->
+    subst_typing (subst_app es subst_ids) g (g' ++ g).
+  Proof.
+    intros.
+    pose proof forall2_into_pointwise.
+    specialize (H0 _ _ _ _ _ H).
+    apply Forall2_length in H.
+    generalize dependent g'.
+    generalize dependent g.
+    induction es; simpl; intros.
+    - destruct g'.
+      + clear H; simpl.
+        apply IS4.subst_typing_extensional with subst_ids.
+        * constructor.
+        * now sigma.
+      + exfalso.
+        inversion H.
+    - destruct g'.
+      + exfalso.
+        inversion H.
+      + simpl in H |- *.
+        apply IS4.subst_typing_extensional with
+          (subst_cons a (subst_app es subst_ids)).
+        * constructor.
+          --- apply IHes; auto; intros.
+              apply H0 with (S n).
+              +++ now constructor.
+              +++ now constructor.
+          --- apply H0 with 0.
+              +++ constructor.
+              +++ constructor.
+        * now sigma.
+  Qed.
+
   Lemma typing_step:
     forall e f,
     step e f ->
@@ -473,7 +591,10 @@ Module IS4.
     - dependent destruction H0.
       dependent destruction H0.
       sigma.
-      admit.
+      apply box_subst_typing in H1.
+      apply typing_inst with (d ++ g).
+      + admit.
+      + assumption.
     - dependent destruction H0.
       constructor.
       now apply IH with e1.
@@ -984,61 +1105,6 @@ Proof.
         constructor.
       * constructor.
         now apply IHg.
-Qed.
-
-(* TODO: might wanna move this lemma, I think. *)
-
-Lemma forall2_pointwise:
-  forall T U,
-  forall P: T -> U -> Prop,
-  forall ts us,
-  length ts = length us ->
-  (forall n t u,
-   item t ts n ->
-   item u us n ->
-   P t u) ->
-  Forall2 P ts us.
-Proof.
-  induction ts; intros.
-  - destruct us.
-    + constructor.
-    + exfalso.
-      inversion H.
-  - destruct us.
-    + exfalso.
-      inversion H.
-    + constructor.
-      * apply H0 with 0.
-        --- constructor.
-        --- constructor.
-      * apply IHts; intros.
-        --- simpl in H.
-            now inversion H.
-        --- apply H0 with (S n).
-            +++ now constructor 2.
-            +++ now constructor 2.
-Qed.
-
-(* TODO: this one too!!! Also, rename, please? *)
-
-Lemma forall2_into_pointwise:
-  forall T U,
-  forall P: T -> U -> Prop,
-  forall ts us,
-  Forall2 P ts us ->
-  forall n t u,
-  item t ts n ->
-  item u us n ->
-  P t u.
-Proof.
-  induction 1; simpl; intros.
-  - exfalso.
-    inversion H.
-  - dependent destruction H1.
-    + dependent destruction H2.
-      assumption.
-    + dependent destruction H2.
-      now apply IHForall2 with n.
 Qed.
 
 Lemma copy_env_inversion:
