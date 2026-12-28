@@ -539,20 +539,314 @@ Proof.
   assumption.
 Qed.
 
+Inductive weaken_lock: env -> env -> Prop :=
+  | weaken_lock_now:
+    forall g,
+    weaken_lock g (env_lock g)
+  | weaken_lock_later:
+    forall d g1 g2,
+    weaken_lock g1 g2 ->
+    weaken_lock (env_cons d g1) (env_cons d g2)
+  | weaken_lock_next:
+    forall g1 g2,
+    weaken_lock g1 g2 ->
+    weaken_lock (env_lock g1) (env_lock g2).
+
+Lemma rt_weaken_lock_now:
+  forall g,
+  rt(weaken_lock) g (env_lock g).
+Proof.
+  intros.
+  apply rt_step.
+  constructor.
+Qed.
+
+Lemma rt_weaken_lock_later:
+  forall d g1 g2,
+  rt(weaken_lock) g1 g2 ->
+  rt(weaken_lock) (env_cons d g1) (env_cons d g2).
+Proof.
+  induction 1.
+  - apply rt_step.
+    now constructor.
+  - apply rt_refl.
+  - now apply rt_trans with (d y).
+Qed.
+
+Lemma rt_weaken_lock_next:
+  forall g1 g2,
+  rt(weaken_lock) g1 g2 ->
+  rt(weaken_lock) (env_lock g1) (env_lock g2).
+Proof.
+  induction 1.
+  - apply rt_step.
+    now constructor.
+  - apply rt_refl.
+  - now apply rt_trans with (env_lock y).
+Qed.
+
+Lemma weaken_lock_unlock:
+  forall g,
+  rt(weaken_lock) (env_unlock g) g.
+Proof.
+  induction g; simpl.
+  - apply rt_refl.
+  - now apply rt_weaken_lock_later.
+  - apply rt_trans with g.
+    + assumption.
+    + apply rt_weaken_lock_now.
+Qed.
+
+Lemma rt_weaken_lock_clear:
+  forall g1 g2,
+  rt(weaken_lock) g1 g2 ->
+  rt(weaken_lock) (env_unlock g1) (env_unlock g2).
+Proof.
+  intros.
+  dependent induction H.
+  - induction H; simpl.
+    + apply rt_refl.
+    + now apply rt_weaken_lock_later.
+    + assumption.
+  - apply rt_refl.
+  - now apply rt_trans with (env_unlock y).
+Qed.
+
+Lemma item_env_weakened_lock:
+  forall g1 g2,
+  weaken_lock g1 g2 ->
+  forall d n,
+  item d g2 n ->
+  item d g1 n.
+Proof.
+  induction 1; intros.
+  - exfalso.
+    inversion H.
+  - simpl in H0 |- *.
+    dependent destruction H0.
+    + constructor.
+    + constructor.
+      now apply IHweaken_lock.
+  - exfalso.
+    inversion H0.
+Qed.
+
+Lemma item_env_rt_weakened_lock:
+  forall g1 g2,
+  rt(weaken_lock) g1 g2 ->
+  forall d n,
+  item d g2 n ->
+  item d g1 n.
+Proof.
+  induction 1; intros.
+  - now apply item_env_weakened_lock with y.
+  - assumption.
+  - firstorder.
+Qed.
+
 Lemma item_env_unlock:
   forall d (g: env) n,
   item d g n ->
   item d (env_unlock g) n.
 Proof.
-  induction g; simpl; intros.
-  - exfalso.
-    inversion H.
+  intros.
+  apply item_env_rt_weakened_lock with g.
+  - apply weaken_lock_unlock.
+  - assumption.
+Qed.
+
+Lemma weaken_lock_decl_inversion:
+  forall g1 d g2,
+  weaken_lock g1 (env_cons d g2) ->
+  exists2 g3,
+  g1 = env_cons d g3 & weaken_lock g3 g2.
+Proof.
+  intros.
+  dependent destruction H.
+  now exists g1.
+Qed.
+
+Lemma rt_weaken_lock_decl_inversion:
+  forall g1 d g2,
+  rt(weaken_lock) g1 (env_cons d g2) ->
+  exists2 g3,
+  g1 = env_cons d g3 & rt(weaken_lock) g3 g2.
+Proof.
+  intros.
+  dependent induction H.
+  - apply weaken_lock_decl_inversion in H.
+    destruct H as (g3, ?H, ?H).
+    exists g3.
+    + assumption.
+    + now apply rt_step.
+  - exists g2.
+    + reflexivity.
+    + apply rt_refl.
+  - specialize (IHclos_refl_trans2 _ _ eq_refl).
+    destruct IHclos_refl_trans2 as (z, ?H, ?H).
+    specialize (IHclos_refl_trans1 _ _ H1).
+    destruct IHclos_refl_trans1 as (w, ?H, ?H).
+    exists w.
+    + assumption.
+    + now apply rt_trans with z.
+Qed.
+
+Lemma rt_weaken_lock_now_inversion:
+  forall g1 g2,
+  rt(weaken_lock) g1 (env_lock g2) ->
+  (* Either we keep this lock... *)
+  (exists2 g3, g1 = env_lock g3 & rt(weaken_lock) g3 g2) \/
+    (* Or we remove it... *)
+    (rt(weaken_lock) g1 g2).
+Proof.
+  intros.
+  dependent induction H.
   - dependent destruction H.
+    + right.
+      apply rt_refl.
+    + left.
+      exists g1.
+      * reflexivity.
+      * now apply rt_step.
+  - left.
+    exists g2.
+    + reflexivity.
+    + apply rt_refl.
+  - specialize (IHclos_refl_trans2 _ eq_refl) as [ (g3, ?H, ?H) | ?H ].
+    + specialize (IHclos_refl_trans1 _ H1) as [ (g4, ?H, ?H) | ?H ].
+      * subst; left.
+        eexists g4; eauto with cps.
+      * subst; right.
+        eauto with cps.
+    + right.
+      eauto with cps.
+Qed.
+
+Lemma infer_unlock:
+  forall R j,
+  infer R j ->
+  match j with
+  | valid_env g =>
+    forall g',
+    rt(weaken_lock) g' g ->
+    valid_env g' R
+  | valid_subst s g d =>
+    (* TODO: fix me later? Will I need this? Probably... *)
+    True
+  | typing g e t =>
+    forall g',
+    rt(weaken_lock) g' g ->
+    typing g' e t R
+  end.
+Proof.
+  induction 1; simpl in *; intros.
+  - apply typing_axiom; auto.
+    now apply IHinfer.
+  - apply typing_var with t.
+    + now apply IHinfer.
+    + now apply item_env_rt_weakened_lock with g.
+    + assumption.
+  - apply typing_ref with e t.
+    + now apply IHinfer.
+    + now apply item_env_rt_weakened_lock with g.
+    + assumption.
+  - apply typing_pi with s1 s2.
+    + now apply IHinfer1.
+    + apply IHinfer2.
+      now apply rt_weaken_lock_later.
+    + assumption.
+  - apply typing_abs.
+    apply IHinfer.
+    now apply rt_weaken_lock_later.
+  - apply typing_app with t u.
+    + now apply IHinfer1.
+    + now apply IHinfer2.
+    + assumption.
+  - apply typing_def with u.
+    + now apply IHinfer1.
+    + apply IHinfer2.
+      now apply rt_weaken_lock_later.
+    + assumption.
+  - apply typing_sigma.
+    + now apply IHinfer1.
+    + apply IHinfer2.
+      now apply rt_weaken_lock_later.
+  - apply typing_pair.
+    + now apply IHinfer1.
+    + now apply IHinfer2.
+  - apply typing_proj1 with u.
+    now apply IHinfer.
+  - apply typing_proj2 with t.
+    now apply IHinfer.
+  - apply typing_bool.
+    now apply IHinfer.
+  - apply typing_true.
+    now apply IHinfer.
+  - apply typing_false.
+    now apply IHinfer.
+  - apply typing_if with s.
+    + now apply IHinfer1.
+    + apply IHinfer2.
+      now apply rt_weaken_lock_later.
+    + now apply IHinfer3.
+    + now apply IHinfer4.
+  - apply typing_thunk.
+    apply IHinfer.
+    now apply rt_weaken_lock_next.
+  - apply typing_delay.
+    apply IHinfer.
+    now apply rt_weaken_lock_next.
+  - apply typing_force.
+    apply IHinfer.
+    now apply rt_weaken_lock_clear.
+  - apply typing_conv with t s.
+    + now apply IHinfer1.
+    + now apply IHinfer2.
+    + (* Ohhh... this needs to be an hypothesis here... *)
+      admit.
+  - enough (g' = env_nil); subst.
     + constructor.
-    + constructor.
-      now apply IHg.
-  - exfalso.
-    inversion H.
+    + dependent induction H.
+      * exfalso.
+        inversion H.
+      * reflexivity.
+      * firstorder.
+  - apply rt_weaken_lock_decl_inversion in H0.
+    destruct H0 as (d, ?H, ?H); subst.
+    apply valid_env_var with s.
+    now apply IHinfer.
+  - apply rt_weaken_lock_decl_inversion in H1.
+    destruct H1 as (d, ?H, ?H); subst.
+    apply valid_env_def with s.
+    + now apply IHinfer1.
+    + now apply IHinfer2.
+  - apply rt_weaken_lock_now_inversion in H0.
+    destruct H0 as [ (d, ?H, ?H) | ?H ].
+    + (* I'm not removing this lock! So we add a constructor! *)
+      subst.
+      apply valid_env_lock.
+      now apply IHinfer.
+    + (* We are removing this lock now, so we're done! *)
+      now apply IHinfer.
+  - trivial.
+  - trivial.
+  - trivial.
+  - trivial.
+  - trivial.
+  - trivial.
+Admitted.
+
+Lemma typing_unlock:
+  forall R g e t,
+  typing g e t R ->
+  typing (env_unlock g) e t R.
+Proof.
+  intros.
+  pose proof infer_unlock.
+  specialize (H0 R (typing g e t)).
+  simpl in H0; apply H0.
+  - assumption.
+  - apply weaken_lock_unlock.
 Qed.
 
 Lemma valid_env_unlock:
@@ -560,8 +854,13 @@ Lemma valid_env_unlock:
   valid_env d R ->
   valid_env (env_unlock d) R.
 Proof.
-  admit.
-Admitted.
+  intros.
+  pose proof infer_unlock.
+  specialize (H0 R (valid_env d)).
+  simpl in H0; apply H0.
+  - assumption.
+  - apply weaken_lock_unlock.
+Qed.
 
 Lemma cumul_subset:
   forall R S,
