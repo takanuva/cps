@@ -329,6 +329,8 @@ Proof.
     + constructor.
       eassumption.
     + eassumption.
-    + now apply valid_env_unlock.
+    + apply valid_env_unlock.
+      * admit.
+      * assumption.
     + now apply is4_corresponding_env_unlock.
 Admitted.
