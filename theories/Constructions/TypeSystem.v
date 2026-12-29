@@ -361,6 +361,31 @@ Section TypeSystem.
       now apply typing_ref with e t.
   Qed.
 
+  Lemma typing_pi_closed:
+    forall g t u s,
+    infer (typing g t (univ s)) ->
+    infer (typing (decl_var t g) u (univ s)) ->
+    infer (typing g (pi t u) (univ s)).
+  Proof.
+    intros.
+    apply typing_pi with s s.
+    - assumption.
+    - assumption.
+    - apply spec_rule_refl.
+  Qed.
+
+  Lemma typing_sigma_closed:
+    forall g t u s,
+    infer (typing g t (univ s)) ->
+    infer (typing (decl_var t g) u (univ s)) ->
+    infer (typing g (sigma t u) (univ s)).
+  Proof.
+    intros.
+    replace s with (sort_max s s).
+    - now apply typing_sigma.
+    - apply sort_max_is_refl.
+  Qed.
+
   Example polymorphic_id_term: term :=
     (* Coq term: \X: Prop.\x: X.x. *)
     abstraction iset (abstraction (bound 0) (bound 0)).

@@ -34,6 +34,19 @@ Definition sort_of_product (s1: sort) (s2: sort): sort :=
     kind (max n m)
   end.
 
+Lemma sort_of_product_is_refl:
+  forall s,
+  sort_of_product s s = s.
+Proof.
+  destruct s; simpl.
+  - reflexivity.
+  - now replace (max n n) with n by lia.
+  - now replace (max n n) with n by lia.
+Qed.
+
+(* TODO: ideally, this should be a property of a CTS, that its cumulativity
+   relation is a join-semilattice. So this should be derivable... I think? *)
+
 Definition sort_max (s1: sort) (s2: sort): sort :=
   match s1, s2 with
   | iset, iset =>
@@ -56,6 +69,16 @@ Definition sort_max (s1: sort) (s2: sort): sort :=
     kind (max n m)
   end.
 
+Lemma sort_max_is_refl:
+  forall s,
+  sort_max s s = s.
+Proof.
+  destruct s; simpl.
+  - reflexivity.
+  - now replace (max n n) with n by lia.
+  - now replace (max n n) with n by lia.
+Qed.
+
 Inductive spec_ax (s: sort): sort -> Prop :=
   | spec_ax_intro:
     spec_ax s (sort_axiom s).
@@ -63,6 +86,15 @@ Inductive spec_ax (s: sort): sort -> Prop :=
 Inductive spec_rule (s1: sort) (s2: sort): sort -> Prop :=
   | spec_rule_intro:
     spec_rule s1 s2 (sort_of_product s1 s2).
+
+Lemma spec_rule_refl:
+  forall s,
+  spec_rule s s s.
+Proof.
+  intros.
+  rewrite <- sort_of_product_is_refl at 3.
+  constructor.
+Qed.
 
 Inductive spec_cumul: sort -> sort -> Prop :=
   | spec_cumul_iset:
