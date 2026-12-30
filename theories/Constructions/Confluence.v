@@ -102,6 +102,8 @@ Qed.
 
 *)
 
+(* TODO: reason about conv later!
+
 Lemma conv_trans:
   forall g,
   transitive (conv g).
@@ -150,3 +152,5 @@ Proof.
   - apply conv_sym.
   - apply conv_trans.
 Qed.
+
+*)

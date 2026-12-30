@@ -381,7 +381,8 @@ Next Obligation of term_model.
 Admitted.
 
 Next Obligation of term_model.
-  now rewrite H.
+  rewrite H.
+  apply conv_refl.
 Qed.
 
 Next Obligation of term_model.

@@ -110,6 +110,7 @@ Global Arguments CTS S: clear implicits.
 Section Cumulativity.
 
   Variable R: typing_equivalence.
+  Variable X: CTS sort.
 
   (* As Luo defines it, the smallest partial order over terms with regard to
      conversion (here R) such that:
@@ -137,18 +138,17 @@ Section Cumulativity.
       cumul g e1 e2 ->
       cumul g e2 e3 ->
       cumul g e1 e3
-    | cumul_iset:
-      forall g n,
-      cumul g iset (type n)
-    | cumul_type:
-      forall g n m,
-      n < m ->
-      cumul g (type n) (type m)
+    | cumul_inc:
+      forall g s1 s2,
+      rt(cts_cumul X) s1 s2 ->
+      cumul g (univ s1) (univ s2)
+    (* TODO: let us ignore covariance for pi types for now!
     | cumul_pi:
       forall g t u1 u2,
       cumul (decl_var t g) u1 u2 ->
-      cumul g (pi t u1) (pi t u2)
-    (* TODO: cumulativity for sigma, plus check coproducts. *).
+      cumul g (pi t u1) (pi t u2) *)
+    (* TODO: cumulativity for sigma, plus check coproducts. *)
+    (* TODO: congruence relation!!! *).
 
   Hypothesis R_is_equiv: forall g, equivalence (R g).
 
@@ -160,6 +160,8 @@ Section Cumulativity.
     intros.
     admit.
   Admitted.
+
+  Hypothesis wf: well_founded (cts_cumul X).
 
   Lemma cumul_antisym:
     forall g e1 e2,
@@ -175,19 +177,10 @@ Section Cumulativity.
         now apply cumul_trans with e3.
       + apply IHcumul2.
         now apply cumul_trans with e1.
-    - (* Of course H can't happen. *)
-      exfalso.
-      admit.
-    - (* Ditto! *)
-      exfalso.
-      admit.
-    - apply cumul_pi_inv in H0.
-      specialize (IHcumul H0).
-      (* Now by congruence, great. *)
-      admit.
+    - apply rt_characterization in H.
+      destruct H.
+      + admit.
+      + apply R_is_equiv.
   Admitted.
 
 End Cumulativity.
-
-Definition std: typing_equivalence :=
-  cumul conv.

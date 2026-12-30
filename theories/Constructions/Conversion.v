@@ -421,6 +421,48 @@ Qed.
    terms that are checked for convertibility by the typechecking algorithm are
    already expected to have the same type. *)
 
+(* TODO: let us ignore conversion for now, because of the above! Please come
+   back later to improve this! For now, assume conversion is the equivalence
+   induced by one-step reduction. TODO TODO TODO: fixme. *)
+
+Definition conv: typing_equivalence :=
+  fun g => rst(step g).
+
+Lemma conv_refl:
+  forall g e,
+  conv g e e.
+Proof.
+  intros.
+  apply rst_refl.
+Qed.
+
+Global Hint Resolve conv_refl: cps.
+
+Lemma conv_sym:
+  forall g e1 e2,
+  conv g e1 e2 ->
+  conv g e2 e1.
+Proof.
+  intros.
+  now apply rst_sym.
+Qed.
+
+Global Hint Resolve conv_sym: cps.
+
+Lemma conv_trans:
+  forall g e1 e2 e3,
+  conv g e1 e2 ->
+  conv g e2 e3 ->
+  conv g e1 e3.
+Proof.
+  intros.
+  now apply rst_trans with e2.
+Qed.
+
+Global Hint Resolve conv_trans: cps.
+
+(*
+
 Inductive conv: typing_equivalence :=
   (* Common reduct. *)
   | conv_join:
@@ -552,3 +594,5 @@ Lemma conv_inst:
 Proof.
   admit.
 Admitted.
+
+*)

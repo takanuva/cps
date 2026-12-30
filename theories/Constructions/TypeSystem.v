@@ -15,6 +15,9 @@ Require Import Local.Constructions.SortSystem.
 
 Import ListNotations.
 
+Definition std: typing_equivalence :=
+  cumul conv spec.
+
 Section TypeSystem.
 
   Variant typing_judgement: Set :=
@@ -955,19 +958,17 @@ Section Locks.
 End Locks.
 
 Lemma cumul_subset:
-  forall R S,
+  forall R S X,
   (forall g, inclusion (R g) (S g)) ->
   forall g e1 e2,
-  cumul R g e1 e2 ->
-  cumul S g e1 e2.
+  cumul R X g e1 e2 ->
+  cumul S X g e1 e2.
 Proof.
   induction 2.
   - apply cumul_refl.
     now apply H.
   - now apply cumul_trans with e2.
-  - apply cumul_iset.
-  - now apply cumul_type.
-  - now apply cumul_pi.
+  - now apply cumul_inc.
 Qed.
 
 Lemma infer_subset:
