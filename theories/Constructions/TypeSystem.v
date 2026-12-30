@@ -386,6 +386,30 @@ Section TypeSystem.
     - apply sort_max_is_refl.
   Qed.
 
+  Lemma typing_type_hierarchy:
+    forall n l,
+    n <= l ->
+    forall g,
+    infer (valid_env g) ->
+    forall t,
+    infer (typing g t (type n)) ->
+    infer (typing g t (type l)).
+  Proof.
+    admit.
+  Admitted.
+
+  Lemma typing_kind_hierarchy:
+    forall n l,
+    n <= l ->
+    forall g,
+    infer (valid_env g) ->
+    forall t,
+    infer (typing g t (type n)) ->
+    infer (typing g t (type l)).
+  Proof.
+    admit.
+  Admitted.
+
   Example polymorphic_id_term: term :=
     (* Coq term: \X: Prop.\x: X.x. *)
     abstraction iset (abstraction (bound 0) (bound 0)).
@@ -1149,18 +1173,3 @@ Proof.
     + dependent destruction H0.
       now apply valid_subst_lift_def with s.
 Qed.
-
-(* TODO: do we need this? Also, generalize to kind too...? *)
-
-Lemma typing_hierarchy:
-  forall n l,
-  n < l ->
-  forall g,
-  valid_env g std ->
-  forall t,
-  typing g t (type n) std ->
-  typing g t (type l) std.
-Proof.
-  (* TODO: fix cumulativity relation! *)
-  admit.
-Admitted.

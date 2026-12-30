@@ -440,8 +440,8 @@ Qed.
 
 Next Obligation of term_model.
   destruct U as (u, ?H); simpl in *.
-  apply typing_hierarchy with n.
-  - assumption.
+  apply typing_type_hierarchy with n.
+  - auto with arith.
   - apply welltyped_env_is_valid.
   - assumption.
 Qed.
