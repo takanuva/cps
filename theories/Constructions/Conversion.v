@@ -49,7 +49,7 @@ Structure compatible (R: typing_equivalence): Prop := {
 
 (* Strong reduction! *)
 
-Inductive step: env -> relation term :=
+Inductive step: typing_equivalence :=
   (* Beta reduction. *)
   | step_beta:
     forall g t e f,
